@@ -1,9 +1,9 @@
 // Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'the-s-method-v17';
+const VERSION = 'the-s-method-v18';
 const SHELL = [
-  './', 'index.html', 'styles.css?v=17', 'manifest.webmanifest?v=17',
-  'js/app.js?v=17', 'js/store.js?v=17', 'js/clean.js?v=17', 'js/chart.js?v=17', 'js/motion.js?v=17',
-  'js/food.js?v=17', 'js/foodbank.js?v=17', 'js/nutrition.js?v=17', 'js/barcode.js?v=17',
+  './', 'index.html', 'styles.css?v=18', 'manifest.webmanifest?v=18',
+  'js/app.js?v=18', 'js/store.js?v=18', 'js/clean.js?v=18', 'js/chart.js?v=18', 'js/motion.js?v=18',
+  'js/food.js?v=18', 'js/foodbank.js?v=18', 'js/nutrition.js?v=18', 'js/barcode.js?v=18',
   'privacy.html', 'terms.html',
   'programs/return-to-training-4-day.json', 'library/exercises.json', 'library/foods.json',
   'icons/logo-64.png', 'icons/logo-180.png', 'icons/logo-192.png', 'icons/logo-512.png',
