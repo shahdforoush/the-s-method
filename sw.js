@@ -1,10 +1,11 @@
 // Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'the-s-method-v14';
+const VERSION = 'the-s-method-v15';
 const SHELL = [
-  './', 'index.html', 'styles.css?v=14', 'manifest.webmanifest?v=14',
-  'js/app.js?v=14', 'js/store.js?v=14', 'js/clean.js?v=14', 'js/chart.js?v=14', 'js/motion.js?v=11',
+  './', 'index.html', 'styles.css?v=15', 'manifest.webmanifest?v=15',
+  'js/app.js?v=15', 'js/store.js?v=15', 'js/clean.js?v=15', 'js/chart.js?v=15', 'js/motion.js?v=11',
+  'js/food.js?v=15', 'js/foodbank.js?v=15', 'js/nutrition.js?v=15', 'js/barcode.js?v=15',
   'privacy.html', 'terms.html',
-  'programs/return-to-training-4-day.json', 'library/exercises.json',
+  'programs/return-to-training-4-day.json', 'library/exercises.json', 'library/foods.json',
   'icons/logo-64.png', 'icons/logo-180.png', 'icons/logo-192.png', 'icons/logo-512.png',
 ];
 self.addEventListener('install', e => {
