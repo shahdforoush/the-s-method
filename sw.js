@@ -1,8 +1,8 @@
 // Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'aurum-v13';
+const VERSION = 'the-s-method-v14';
 const SHELL = [
-  './', 'index.html', 'styles.css?v=13', 'manifest.webmanifest?v=12',
-  'js/app.js?v=13', 'js/store.js?v=13', 'js/clean.js?v=13', 'js/chart.js?v=13', 'js/motion.js?v=11',
+  './', 'index.html', 'styles.css?v=14', 'manifest.webmanifest?v=14',
+  'js/app.js?v=14', 'js/store.js?v=14', 'js/clean.js?v=14', 'js/chart.js?v=14', 'js/motion.js?v=11',
   'privacy.html', 'terms.html',
   'programs/return-to-training-4-day.json', 'library/exercises.json',
   'icons/logo-64.png', 'icons/logo-180.png', 'icons/logo-192.png', 'icons/logo-512.png',

@@ -1,4 +1,4 @@
-# Aurum: client training app (installable web app)
+# The S Method: client training app (installable web app)
 
 A minimal black, white and pastel-gold app. Clients use it to receive their program, log sessions and track progress. It installs to the iPhone home screen, runs full-screen and works offline. There's no backend: each client's logs stay on their phone, and they send them back with **More → Send my log to coach**.
 
@@ -7,7 +7,7 @@ A minimal black, white and pastel-gold app. Clients use it to receive their prog
 |---|---|
 | `index.html`, `styles.css`, `js/` | The client app (Today, Program, Library, Progress, More) |
 | `library/exercises.json` | Exercise library: each exercise has a `type` list, a main `muscle`, equipment, a cue and injury `flags` |
-| `coach/`, `coach.html` | Forward to Aurum Coach, the coach workspace (a private page on claude.ai; source in `../coach-portal/`) |
+| `coach/`, `coach.html` | Forward to The S Method Coach, the coach workspace (a private page on claude.ai; source in `../coach-portal/`) |
 | `programs/index.json` | General programs listed in the app's Import screen: `[{"file":"name.json","title":"…","subtitle":"…"}]` |
 | `programs/*.json` | General program files only. **This folder is public: never put a client's program here** |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and home-screen install |
@@ -26,10 +26,10 @@ Any static HTTPS host works, for example GitHub Pages, Netlify Drop or Cloudflar
 **General programs only:** a file in `programs/` can be opened with `https://<your-site>/?p=<file-name-without-.json>`, for example `?p=return-to-training-4-day`. Anyone can read these files.
 
 **Client programs (packed inside a private link):**
-1. Open https://shahdforoush.github.io/the-s-method/coach (Aurum Coach).
+1. Open https://shahdforoush.github.io/the-s-method/coach (The S Method Coach).
 2. Open the client's program and tap **Send to client**.
 3. Send by Gmail, text message, or copy the link. The program is carried inside the link's `#` fragment, which is never sent to the server.
-4. The client opens it in Safari, taps **Share → Add to Home Screen**, and opens Aurum from the home screen.
+4. The client opens it in Safari, taps **Share → Add to Home Screen**, and opens The S Method from the home screen.
 
 To make a new program, copy `programs/return-to-training-4-day.json` and edit it (schema 2):
 - Each day has `blocks`. A block has a `title` (Strength, Power, Hypertrophy, Functional…), a `format` (`straight`, or `superset` for 2+ exercises done back to back: shown as superset, triset or giant set), an optional `rest` in seconds (per round for supersets) and `items`.
