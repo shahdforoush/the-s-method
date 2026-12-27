@@ -1,5 +1,5 @@
 // Local persistence and program helpers. All data stays on the device.
-import { cleanProgram, checkBackup } from './clean.js?v=15';
+import { cleanProgram, checkBackup } from './clean.js?v=16';
 
 const K = {
   program: 'aurum.program',
@@ -65,7 +65,8 @@ export const store = {
   exportAll() {
     return {
       app: 'aurum', exportedAt: new Date().toISOString(),
-      programId: this.program?.id, programTitle: this.program?.title,
+      programId: this.program?.id, programTitle: this.program?.title, units: this.program?.units === 'kg' ? 'kg' : 'lb',
+      dayNames: Object.fromEntries((this.program?.days || []).map(d => [d.id, d.name])),
       state: this.state, sessions: this.sessions, checkins: this.checkins, waist: this.waist,
       nutrition: this.nutrition, diary: this.diary, foods: this.foods,
     };

@@ -1,6 +1,6 @@
 // Minimal SVG line chart. series: [{ points: [{x, y}], cls: 'line' | 'line alt' | 'none', dots, strong }]
-export function lineChart(series, { height = 160, goal = null, yMin = null, yMax = null, label = 'Chart' } = {}) {
-  const W = 340, H = height, padL = 34, padR = 8, padT = 10, padB = 20;
+export function lineChart(series, { width = 340, height = 160, goal = null, yMin = null, yMax = null, label = 'Chart' } = {}) {
+  const W = width, H = height, padL = 34, padR = 8, padT = 10, padB = 20;
   const all = series.flatMap(s => s.points);
   if (!all.length) return '';
   let lo = yMin ?? Math.min(...all.map(p => p.y)), hi = yMax ?? Math.max(...all.map(p => p.y));

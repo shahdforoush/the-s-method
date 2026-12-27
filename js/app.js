@@ -4,9 +4,9 @@ import {
   store, today, isoDate, parseDate, fmtDate, validateProgram, weekInfo, resolveDay, nextDay,
   daysDoneInWeek, lastEntry, repRange, e1rm, decodeProgram, rpeFor, toRpe, formatLabel,
   blockLetter as L, slotKey, techLabel, resolveItem, pctTarget,
-} from './store.js?v=15';
-import { lineChart } from './chart.js?v=15';
-import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=15';
+} from './store.js?v=16';
+import { lineChart } from './chart.js?v=16';
+import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=16';
 
 const BUILT_IN = 'programs/return-to-training-4-day.json';
 const $view = document.getElementById('view');
@@ -747,7 +747,7 @@ function sessionDetailSheet(id) {
       return `<tr><td>${it.label ? `${h(it.label)} ` : ''}${h(it.name)}
         ${it.swappedFrom ? `<small>Swapped from ${h(it.swappedFrom)}${it.swapReason ? `, ${h(it.swapReason.toLowerCase())}` : ''}</small>` : ''}
         ${pain ? `<span class="stop">Pain: ${h(pain)}</span>` : ''}</td>
-        <td>${sets.map(x => (isMain(x) ? '' : 'then ') + (x.w !== '' && x.w !== undefined ? `${fmt(num(x.w))} × ${x.r}` : x.r) + (rpeOf(x) ? ` at ${rpeOf(x)}` : '')).join('<br>')}</td></tr>`;
+        <td>${sets.map(x => (isMain(x) ? '' : x.t === 'warm' ? 'warm-up ' : 'then ') + (x.w !== '' && x.w !== undefined ? `${fmt(num(x.w))} × ${x.r}` : x.r) + (rpeOf(x) ? ` at ${rpeOf(x)}` : '')).join('<br>')}</td></tr>`;
     }).join('')}</table>
     ${s.notes ? `<p class="say gap">${h(s.notes)}</p>` : ''}
     <button type="button" class="btn danger gap" data-act="delete-session" data-id="${s.id}" data-hold="Keep holding to delete this session">Hold to delete session</button>`);
