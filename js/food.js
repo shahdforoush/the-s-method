@@ -1,8 +1,8 @@
 // The Food tab: calorie plan, diary, food search, barcode scanner and the weekly review.
-import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=16';
-import * as N from './nutrition.js?v=16';
-import { searchBank, searchOnline, lookup, looksWrong, loadBank } from './foodbank.js?v=16';
-import { decode, checksumOk } from './barcode.js?v=16';
+import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=17';
+import * as N from './nutrition.js?v=17';
+import { searchBank, searchOnline, lookup, looksWrong, loadBank } from './foodbank.js?v=17';
+import { decode, checksumOk } from './barcode.js?v=17';
 
 let X; // helpers from app.js: { h, toast, openSheet, closeSheet, redraw, ICON }
 export const initFood = x => { X = x; };
@@ -21,6 +21,28 @@ const dayName = d => (d === today() ? 'Today' : d === N.addDays(today(), -1) ? '
 const seg = (k, opts, cur, act = 'nu-set') => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" class="chip ${cur === v ? 'on' : ''}" aria-pressed="${cur === v}" data-act="${act}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const field = (l, inner) => `<label class="field"><span>${l}</span>${inner}</label>`;
 const numIn = (id, v, ph = '', extra = '') => `<input class="input num" id="${id}" type="number" inputmode="decimal" step="any" min="0" value="${h(v ?? '')}" placeholder="${ph}" ${extra}>`;
+// Pick one of a few, with a line explaining the current choice.
+const segHint = (k, list, cur) => `${seg(k, list.map(o => [o.k, o.short || o.label]), cur)}<p class="note hint">${list.find(o => o.k === cur)?.hint || ''}</p>`;
+// Weekly loss, from 0.5 to 2 lb. Until the client moves it, it sits at a steady rate for their weight.
+const paceRange = () => (units() === 'kg' ? { min: 0.25, max: 0.9, step: 0.05 } : { min: 0.5, max: 2, step: 0.1 });
+function paceNow(f) {
+  const r = paceRange(), w = val(f.weight), v = val(f.perWeek) ?? (w ? w * 0.007 : fromKg(0.45));
+  return Math.round(Math.min(r.max, Math.max(r.min, r.min + Math.round((v - r.min) / r.step) * r.step)) * 100) / 100;
+}
+function paceText(f) {
+  const v = paceNow(f), w = val(f.weight), pct = w > 0 ? (v / w) * 100 : null, safe = pct > 1 ? Math.floor(w * 0.1) / 10 : 0;
+  return `${pct ? `About ${rd(pct, 1)}% of your weight each week. ` : ''}${pct > 1 ? `Over 1% makes it harder to keep muscle${safe >= paceRange().min ? `, so ${rd(safe, 1)} ${f.u} or less is a better pace for you` : ''}.` : 'The leaner you are, the slower you should go.'}`;
+}
+const paceField = f => { const r = paceRange(), v = paceNow(f); return `<div class="field pace"><span class="row"><label for="nu-pace">How much to lose each week</label><output class="num" id="pace-out" for="nu-pace">${rd(v, 2)} ${f.u}</output></span>
+      <span class="sl"><input type="range" class="glass" id="nu-pace" data-nu="perWeek" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" style="--at:${(v - r.min) / (r.max - r.min)}" aria-valuetext="${v} ${f.u} a week"></span>
+      <span class="row note ends"><span>${r.min} ${f.u}</span><span>${r.max} ${f.u}</span></span><p class="note" id="pace-note">${paceText(f)}</p></div>`; };
+function movePace() {
+  const i = $('nu-pace'); if (!i) return;
+  const f = ui.form, v = paceNow(f), r = paceRange();
+  if (Number(i.value) !== v) i.value = v;
+  i.style.setProperty('--at', (v - r.min) / (r.max - r.min)); i.setAttribute('aria-valuetext', `${v} ${f.u} a week`);
+  $('pace-out').textContent = `${rd(v, 2)} ${f.u}`; $('pace-note').textContent = paceText(f);
+}
 /** Redraw a sheet without losing the reader's place. */
 function sheet(html, from) { const top = document.querySelector('.sheet')?.scrollTop || 0; const was = document.querySelector('.sheet > h2')?.textContent; X.openSheet(html, from); const s = document.querySelector('.sheet'); if (s && was === s.querySelector('h2')?.textContent) s.scrollTop = top; }
 function saveDay(d, list) { try { store.saveDay(d, list); return true; } catch { X.toast('This phone is out of storage space for the app'); return false; } }
@@ -79,7 +101,7 @@ function openSetup() {
   const kg = w || pr?.kg, inch = pr ? pr.cm / 2.54 : null, u = units();
   ui.step = 1;
   ui.form = {
-    goal: pr?.goal || 'lose', pace: pr?.pace || 'steady', sex: pr?.sex || '', activity: pr?.activity || 'light', level: pr?.level || 'intermediate', days: String(pr?.days ?? 4),
+    goal: pr?.goal || 'lose', pace: pr?.pace || 'steady', perWeek: pr?.goal === 'lose' ? Math.round(fromKg(N.perWeekFor(pr)) * 100) / 100 : '', sex: pr?.sex || '', activity: pr?.activity || 'light', level: pr?.level || 'intermediate', days: String(pr?.days ?? 4),
     age: pr?.age ?? '', weight: kg ? Math.round(fromKg(kg) * 10) / 10 : '', cm: pr ? Math.round(pr.cm) : '', ft: inch ? Math.floor(Math.round(inch) / 12) : '', inch: inch ? Math.round(inch) % 12 : '',
     amount: pr?.goalKg && kg ? Math.max(0, Math.round(Math.abs(fromKg(pr.goalKg - kg)) * 10) / 10) || '' : '', cycle: !!pr?.cycle, care: !!pr?.care, style: pl?.style || 'balanced', u,
   };
@@ -93,6 +115,7 @@ function readProfile() {
   if (!cm || cm < 120 || cm > 230) return 'Enter your height.';
   if (!w || toKg(w) < 30 || toKg(w) > 350) return 'Enter your weight.';
   const pr = { goal: f.goal, pace: f.pace, sex: f.sex, age, cm, kg: toKg(w), activity: f.activity, level: f.level, days: Number(f.days), cycle: f.sex === 'f' && f.cycle, care: f.care, goalKg: null };
+  if (f.goal === 'lose') pr.perWeekKg = toKg(paceNow(f));
   if (N.limited(pr)) { pr.goal = 'maintain'; return pr; }
   if (f.goal !== 'maintain') {
     if (!a) return `Enter how much you want to ${f.goal}.`;
@@ -106,20 +129,18 @@ function readProfile() {
 function setupSheet() {
   const f = ui.form, u = f.u;
   if (ui.step === 2) return previewSheet();
-  const opt = (list, k) => `<div class="pick">${list.map(o => `<button type="button" class="item" aria-pressed="${f[k] === o.k}" data-act="nu-set" data-k="${k}" data-v="${o.k}"><span>${o.label}<br><span class="note">${o.hint}</span></span>${f[k] === o.k ? `<span class="tick">${X.ICON.check}</span>` : ''}</button>`).join('')}</div>`;
   const bind = k => `data-nu="${k}"`;
   sheet(`<h2>Your food plan</h2><p class="note">This sets your starting calories. Your weekly check-ins fine-tune them.</p>
     <div class="stack form gap">
       <div class="field"><span>I want to</span>${seg('goal', [['lose', 'Lose'], ['maintain', 'Maintain'], ['gain', 'Gain']], f.goal)}</div>
       ${f.goal === 'maintain' ? '' : `${field(`How much to ${f.goal}, ${u}`, numIn('nu-amount', f.amount, f.goal === 'lose' ? '20' : '10', bind('amount')))}
-      <div class="field"><span>How fast</span>${seg('pace', N.PACES, f.pace)}</div>
-      <p class="note">${f.goal === 'lose' ? 'Gentle is about 0.5% of your weight a week, steady 0.7%, faster 1%. The leaner you are, the slower you should go.' : 'Slower gains add less fat. Newer lifters can gain faster than experienced ones.'}</p>`}
+      ${f.goal === 'lose' ? paceField(f) : `<div class="field"><span>How fast</span>${seg('pace', N.PACES, f.pace)}<p class="note hint">Slower gains add less fat. Newer lifters can gain faster than experienced ones.</p></div>`}`}
       <div class="field"><span>Sex, for the calorie formula</span>${seg('sex', [['m', 'Male'], ['f', 'Female']], f.sex)}</div>
       <div class="two">${field('Age', numIn('nu-age', f.age, '30', bind('age')))}${field(`Weight now, ${u}`, numIn('nu-weight', f.weight, u === 'kg' ? '80' : '175', bind('weight')))}</div>
       ${u === 'kg' ? field('Height, cm', numIn('nu-cm', f.cm, '175', bind('cm'))) : `<div class="two">${field('Height, feet', numIn('nu-ft', f.ft, '5', bind('ft')))}${field('Inches', numIn('nu-in', f.inch, '9', bind('inch')))}</div>`}
-      <div class="field"><span>Your day outside the gym</span>${opt(N.ACTIVITY, 'activity')}</div>
+      <div class="field"><span>Your day outside the gym</span>${segHint('activity', N.ACTIVITY, f.activity)}</div>
       <div class="field"><span>Lifting days a week</span>${seg('days', ['1', '2', '3', '4', '5', '6'].map(x => [x, x]), f.days)}</div>
-      ${f.goal === 'gain' ? `<div class="field"><span>Lifting experience</span>${opt(N.LEVELS, 'level')}</div>` : ''}
+      ${f.goal === 'gain' ? `<div class="field"><span>Lifting experience</span>${segHint('level', N.LEVELS, f.level)}</div>` : ''}
       ${f.sex === 'f' ? `<label class="toggle-row"><span>My weight changes with my menstrual cycle<br><span class="note">Reviews then compare weeks further apart.</span></span><input type="checkbox" class="sw" data-nu="cycle" id="nu-cycle" ${f.cycle ? 'checked' : ''}></label>` : ''}
       <label class="toggle-row"><span>One of these applies to me<br><span class="note">Pregnant or breastfeeding, a current or past eating disorder, or diabetes, kidney, heart or another condition a doctor treats.</span></span><input type="checkbox" class="sw" data-nu="care" id="nu-care" ${f.care ? 'checked' : ''}></label>
       ${f.care ? '<p class="say">Please ask your doctor or a dietitian before changing how you eat. This app will only show maintenance calories and won’t adjust them. If counting calories or weighing yourself brings back old habits or worries, it’s fine to skip this part of the app.</p>' : ''}
@@ -134,7 +155,7 @@ function previewSheet() {
   sheet(`<h2>Your food plan</h2><p class="note">Estimated maintenance is ${rd(pl.keep)} kcal a day.</p>
     ${targetRows(pl.targets, pr)}
     <div class="stack gap"><div class="field"><span>Macro split</span>${seg('style', N.STYLES, ui.form.style)}</div>
-      ${pr.goalKg ? `<p class="say">${pr.goal === 'lose' ? 'Losing' : 'Gaining'} about ${rd(perWeek, 1)} ${u} a week, you’d reach ${rd(fromKg(pr.goalKg), 1)} ${u} in about ${wks} weeks${pr.goal === 'lose' && wks > 10 ? ', including a few easier weeks' : ''}.</p>` : '<p class="say">These calories should hold your weight steady.</p>'}
+      ${pr.goalKg ? `<p class="say">${pr.goal === 'lose' ? 'Losing' : 'Gaining'} about ${rd(perWeek, u === 'kg' ? 2 : 1)} ${u} a week, you’d reach ${rd(fromKg(pr.goalKg), 1)} ${u} in about ${wks} weeks${pr.goal === 'lose' && wks > 10 ? ', including a few easier weeks' : ''}.</p>` : '<p class="say">These calories should hold your weight steady.</p>'}
       ${pl.slowed ? '<p class="say">Your chosen pace would need too little food, so the plan goes slower.</p>' : ''}
       ${N.limited(pr) && !pr.care ? '<p class="say">Under 18, this app only shows maintenance calories. Growing bodies need the fuel, so talk to a parent and a doctor before trying to lose weight.</p>' : ''}
       <p class="note">This is an estimate and can be off by a few hundred calories. Weigh in at least three mornings a week, and your weekly review corrects it.</p>
@@ -161,7 +182,18 @@ function macroSheet() {
 }
 
 // ---------- The tab ----------
-const bar = (l, v, t) => `<div class="mbar"><div class="row"><span>${l}</span><span class="num">${rd(v)} <span class="muted">/ ${rd(t)} g</span></span></div><div class="goal-bar"><i style="transform:scaleX(${t ? Math.min(1, v / t) : 0})"></i></div></div>`;
+// Four rings around one centre. Calories outside, then the macros from the biggest target in grams to the smallest.
+function rings(s, T) {
+  const macros = [['c', 'Carbs'], ['p', 'Protein'], ['f', 'Fat']].sort((a, b) => T[b[0]] - T[a[0]]);
+  const all = [['kcal', 'Calories'], ...macros], left = T.kcal - s.kcal, unit = k => (k === 'kcal' ? 'kcal' : 'g');
+  const diff = (k, v, t) => { const x = Math.round(t) - Math.round(v); return x === 0 ? 'done' : x > 0 ? `${rd(x)} left` : `${rd(-x)} over`; };
+  const row = (k, l, v, t) => `<li><i class="r-${k}"></i><span>${l}</span><span class="num">${rd(v)} <span class="muted">/ ${rd(t)}<span class="u"> ${unit(k)}</span></span></span><span class="num muted">${diff(k, v, t)}</span></li>`;
+  return `<div class="rings"><svg viewBox="0 0 200 200" aria-hidden="true">${all.map(([k], i) => {
+    const r = 92 - i * 16, len = 2 * Math.PI * r, part = T[k] > 0 ? Math.min(1, Math.max(0, s[k] / T[k])) : 0;
+    return `<g class="r-${k}"><circle class="trk" cx="100" cy="100" r="${r}"/>${part > 0.004 ? `<circle class="arc" cx="100" cy="100" r="${r}" stroke-dasharray="${(part * len).toFixed(1)} ${len.toFixed(1)}"/>` : ''}</g>`; }).join('')}</svg>
+      <p><b class="num">${rd(Math.abs(left))}</b><span>kcal ${left >= 0 ? 'left' : 'over'}</span></p></div>
+    <ul class="ring-key">${all.map(([k, l]) => row(k, l, s[k], T[k])).join('')}${row('fb', 'Fibre', s.fb, N.fibreFor(T.kcal))}</ul>`;
+}
 export function foodView() {
   const plan = store.nutrition;
   if (!plan) return `<h1>Food</h1><p class="lede">Set your goal, log what you eat, and get your calories adjusted each week.</p>
@@ -177,10 +209,7 @@ export function foodView() {
       <button type="button" class="icon-btn" data-act="fd-day" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>${X.ICON.right}</button></div>
     ${last?.ask ? `<section class="box now row"><div><h2>${h(last.title)}</h2><p class="note">Your review has a suggestion for you.</p></div><button type="button" class="btn primary small" data-act="nu-review">Open</button></section>` : ''}
     <section class="box hero cal">
-      <div class="row"><div><p class="calnum num">${rd(Math.abs(left))}</p><p class="note">kcal ${left >= 0 ? 'left' : 'over'}</p></div>
-        <p class="note num end">${rd(s.kcal)} eaten<br>${rd(T.kcal)} target</p></div>
-      <div class="goal-bar"><i style="transform:scaleX(${Math.min(1, s.kcal / T.kcal)})"></i></div>
-      <div class="mbars">${bar('Protein', s.p, T.p)}${bar('Carbs', s.c, T.c)}${bar('Fat', s.f, T.f)}${bar('Fibre', s.fb, N.fibreFor(T.kcal))}</div>
+      ${rings(s, T)}
       <div class="two"><button type="button" class="btn primary" data-act="fd-add" data-meal="${mealNow()}">Add food</button><button type="button" class="btn" data-act="fd-scan" data-meal="${mealNow()}">Scan barcode</button></div>
       ${plan.brk && d >= plan.brk.from && d <= plan.brk.to ? '<p class="note">Planned week at maintenance.</p>' : ''}
     </section>
@@ -423,7 +452,7 @@ export function foodClick(a, el) {
 let typing;
 export function foodInput(el) {
   if (el.id === 'fd-q') { ui.q = el.value; clearTimeout(typing); typing = setTimeout(() => runSearch(el.value), 140); }
-  else if (el.dataset.nu && el.type !== 'checkbox') { ui.form[el.dataset.nu] = el.value; }
+  else if (el.dataset.nu && el.type !== 'checkbox') { ui.form[el.dataset.nu] = el.value; if (['perWeek', 'weight'].includes(el.dataset.nu)) movePace(); }
   else if (el.dataset.mac) {
     ui.mac[el.dataset.mac] = Math.max(0, Math.round(val(el.value) || 0));
     const k = N.kcalOf(ui.mac), fl = N.floorFor(store.nutrition.profile), min = N.minimums(store.nutrition.profile);

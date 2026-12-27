@@ -1,12 +1,12 @@
-import { growFrom } from './motion.js?v=11';
+import { growFrom } from './motion.js?v=17';
 if (window.top !== window.self) { document.body.textContent = 'Open The S Method in its own window.'; throw new Error('The S Method does not run inside another page.'); }
 import {
   store, today, isoDate, parseDate, fmtDate, validateProgram, weekInfo, resolveDay, nextDay,
   daysDoneInWeek, lastEntry, repRange, e1rm, decodeProgram, rpeFor, toRpe, formatLabel,
   blockLetter as L, slotKey, techLabel, resolveItem, pctTarget,
-} from './store.js?v=16';
-import { lineChart } from './chart.js?v=16';
-import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=16';
+} from './store.js?v=17';
+import { lineChart } from './chart.js?v=17';
+import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=17';
 
 const BUILT_IN = 'programs/return-to-training-4-day.json';
 const $view = document.getElementById('view');
@@ -281,6 +281,7 @@ function todayView(p) {
       ${wk.note ? `<p class="note">${h(wk.note)}</p>` : ''}
       ${draft ? '' : `<button type="button" class="btn primary" data-act="start" data-day="${h(day.id)}">Start ${h(day.name)}</button>`}
     </section>
+    ${dayWarmup(p, day).length ? `<details class="fold"><summary><span>Warm-up<small>${dayWarmup(p, day).length} drills, before your first set</small></span></summary><div class="fold-body"><table class="simple">${dayWarmup(p, day).map(x => `<tr><td>${h(x.drill)}<small>${h(x.phase)}</small></td><td>${h(x.dose)}</td></tr>`).join('')}</table></div></details>` : ''}
     <div class="bcards">${blockCards(blocks, wk)}</div>
 
     ${checkinSection(p, ci)}
@@ -488,7 +489,7 @@ function exerciseCard(p, d, it, label) {
   const painKeys = (it.pain || []).map(k => p.painKeys?.find(x => x.key === k) || { key: k, label: k });
   const pain = painKeys.length ? `<div class="pain"><p class="muted">Pain, 0 to 10</p>
     ${painKeys.map(pk => `<div class="pain-row"><span>${h(pk.label)}</span>
-      <span class="sl"><input type="range" min="0" max="10" step="1" aria-label="${h(pk.label)} pain" value="${e.pain[pk.key] ?? 0}" data-bind="pain" data-ex="${h(it.id)}" data-pk="${pk.key}"><i class="bub" aria-hidden="true"></i></span>
+      <span class="sl"><input type="range" min="0" max="10" step="1" aria-label="${h(pk.label)} pain" value="${e.pain[pk.key] ?? 0}" data-bind="pain" data-ex="${h(it.id)}" data-pk="${pk.key}" style="--at:${(e.pain[pk.key] ?? 0) / 10}"><i class="bub" aria-hidden="true"></i></span>
       <span class="val" id="pv-${h(it.id)}-${pk.key}">${e.pain[pk.key] ?? 0}</span></div>`).join('')}
     <div id="ph-${h(it.id)}">${painHint(it, e.pain)}</div></div>` : '';
 
@@ -876,8 +877,8 @@ function programView(p) {
       ${wk.note ? `<p class="say">${h(wk.note)}</p>` : ''}
     </div></section>
     <div class="folds">${p.days.map((day, di) => `<details class="fold"><summary><span class="tile">${di + 1}</span><span>${h(day.name)}<small>${h(day.focus)}</small></span></summary>
-      <div class="fold-body">${ledger(resolveDay(p, day, wk, st), wk, day.id)}
-        ${day.warmup?.length ? `<h3 class="gap">Warm-up</h3>${drills(day.warmup, 'phase')}` : ''}</div></details>`).join('')}</div>
+      <div class="fold-body">${dayWarmup(p, day).length ? `<h3>Warm-up</h3>${drills(dayWarmup(p, day), 'phase')}<h3 class="gap after-warm">Exercises</h3>` : ''}
+        ${ledger(resolveDay(p, day, wk, st), wk, day.id)}</div></details>`).join('')}</div>
 
     ${p.rehab?.length ? `<section class="sec"><h2>Rehab</h2>${p.rehab.map(r => {
       const cur = st.rehabPhase[r.id] || 1;
@@ -887,9 +888,8 @@ function programView(p) {
         <p class="say">${h(r.gate)}</p></div></details>`;
     }).join('')}</section>` : ''}
 
-    <section class="sec"><h2>Warm-up and mobility</h2>
-      <details class="fold"><summary>${p.days.some(d => d.warmup?.length) ? 'General warm-up, for days without their own' : 'Warm-up, 5–10 min'}</summary><div class="fold-body">${drills(p.warmup, 'phase')}</div></details>
-      <details class="fold"><summary>Stretching after training</summary><div class="fold-body">${drills(p.stretching, 'area')}</div></details></section>
+    ${p.stretching?.length ? `<section class="sec"><h2>After training</h2>
+      <details class="fold"><summary>Cool-down stretches</summary><div class="fold-body">${drills(p.stretching, 'area')}</div></details></section>` : ''}
 
     ${p.guide?.length ? `<section class="sec"><h2>Guidelines</h2>
       ${p.guide.map(g => `<details class="fold"><summary>${h(g.title)}</summary><div class="fold-body rows small">${g.items.map(x => `<p>${h(x)}</p>`).join('')}</div></details>`).join('')}</section>` : ''}

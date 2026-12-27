@@ -11,10 +11,10 @@ const r5 = x => Math.round(x / 5) * 5;
 const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 
 export const ACTIVITY = [
-  { k: 'desk', label: 'Mostly sitting', hint: 'Desk job, little walking', x: 1.4 },
-  { k: 'light', label: 'Lightly active', hint: 'Some walking most days', x: 1.6 },
+  { k: 'desk', label: 'Mostly sitting', short: 'Sitting', hint: 'Desk job, little walking', x: 1.4 },
+  { k: 'light', label: 'Lightly active', short: 'Light', hint: 'Some walking most days', x: 1.6 },
   { k: 'active', label: 'Active', hint: 'On your feet most of the day', x: 1.8 },
-  { k: 'very', label: 'Very active', hint: 'Physical job or daily sport', x: 2.0 },
+  { k: 'very', label: 'Very active', short: 'Very', hint: 'Physical job or daily sport', x: 2.0 },
 ];
 export const LEVELS = [
   { k: 'beginner', label: 'Beginner', hint: 'Lifts go up most weeks' },
@@ -27,9 +27,12 @@ const GAIN = { beginner: { gentle: 1, steady: 1.25, fast: 1.5 }, intermediate: {
 export const PACES = [['gentle', 'Gentle'], ['steady', 'Steady'], ['fast', 'Faster']];
 export const STYLES = [['balanced', 'Balanced'], ['carb', 'Higher carb'], ['fat', 'Lower carb']];
 
+/** Weekly loss in kg: the client's own amount, or for plans made before the slider, their old pace. */
+export const perWeekFor = pr => pr.perWeekKg || (pr.kg * (LOSS[pr.pace] || LOSS.steady)) / 100;
+
 /** Target rate in % of bodyweight per week. Negative means losing. */
 export function rateFor(pr) {
-  if (pr.goal === 'lose') return -LOSS[pr.pace || 'steady'];
+  if (pr.goal === 'lose') return -(perWeekFor(pr) / pr.kg) * 100;
   if (pr.goal === 'gain') return GAIN[pr.level || 'intermediate'][pr.pace || 'steady'] / 4.345;
   return 0;
 }
@@ -211,7 +214,7 @@ export function review(plan, weights, diary, end, ratings = []) {
       lines.push('Your energy has been low for two check-ins in a row while losing weight. A week at maintenance can help. Tell your coach too, especially if sleep, mood or your cycle has changed.');
       return out('tired', 'Time to ease off', ease());
     }
-    if (loss > Math.min(aim + 0.35, 1.2)) {
+    if (loss > Math.min(aim + 0.35, Math.max(1.2, aim + 0.25))) {
       if (offBy !== null && offBy < -Math.max(150, eat.target * 0.07)) { lines.push(`You are losing faster than planned and eating about ${Math.round(-offBy)} kcal under target. Eat up to your target to protect muscle and training.`); return out('consistency', 'Eat up to your target'); }
       lines.push('You are losing faster than planned. A little more food protects muscle and keeps training strong.');
       return out('fast', 'A bit more food', change(t.kcal + step, 'up'));

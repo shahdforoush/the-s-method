@@ -1,5 +1,5 @@
 // Finding foods: the built-in USDA list (works offline), then packaged foods from Open Food Facts when the client asks.
-import { cleanFood } from './clean.js?v=16';
+import { cleanFood } from './clean.js?v=17';
 
 let bank = null;
 const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9%]+/g) || [];

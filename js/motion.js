@@ -5,12 +5,13 @@ const replay = (el, cls, ms) => { el.classList.remove(cls); void el.offsetWidth;
 
 // ---------- One highlight glides between options ----------
 // Handlers re-render the page, so remember where the highlight was and slide the new one in from there.
-const GROUPS = '.seg,.days,.opts,.scroller,.chips,.tabs';
+const GROUPS = '.seg,.days,.opts,.scroller,.chips,.tabs,.tabbar';
 const groupKey = g => { const b = q('[data-act]', g); return b ? [b.dataset.act, b.dataset.k || b.dataset.r || ''].join('|') : null; };
+let drop = null; // where a dragged thumb was let go
 const spot = (g, on) => { const a = g.getBoundingClientRect(), b = on.getBoundingClientRect(); return { x: b.left - a.left + g.scrollLeft, y: b.top - a.top, w: b.width, h: b.height }; };
 document.addEventListener('click', e => {
   const g = e.target.closest?.('[data-act]')?.closest(GROUPS); if (!g) return;
-  const key = groupKey(g), on = q(':scope > .on', g), from = on && spot(g, on), scroll = g.scrollLeft;
+  const key = groupKey(g), on = q(':scope > .on', g), from = drop || (on && spot(g, on)), scroll = g.scrollLeft;
   requestAnimationFrame(() => {
     const ng = [...document.querySelectorAll(GROUPS)].find(x => groupKey(x) === key); if (!ng) return;
     if (ng !== g) ng.scrollLeft = scroll;
@@ -19,9 +20,44 @@ document.addEventListener('click', e => {
     const set = (k, v) => now.style.setProperty(k, v + 'px'), bl = now.clientLeft, bt = now.clientTop;
     set('--x0', from.x - to.x - bl); set('--y0', from.y - to.y - bt); set('--w0', from.w); set('--h0', from.h);
     set('--x1', -bl); set('--y1', -bt); set('--w1', to.w); set('--h1', to.h);
-    replay(now, 'gl', 300);
+    replay(now, 'gl', 420);
   });
 }, true);
+
+// ---------- Drag the thumb, as well as tapping ----------
+// Joined choices and the tab bar: slide a finger along and let go on the one you want.
+const DRAG = '.seg:not(.ten):not(.wide),.tabbar';
+let drag = null, eatClick = false;
+document.addEventListener('pointerdown', e => {
+  eatClick = false;
+  const g = e.button === 0 && e.target.closest?.(DRAG), on = g && q(':scope > .on', g);
+  if (on) drag = { g, on, id: e.pointerId, x: e.clientX, y: e.clientY, from: spot(g, on) };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { g, on, from } = drag, dx = e.clientX - drag.x;
+  if (!g.isConnected) { drag = null; return; }
+  if (!drag.t) {
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+    drag.t = document.createElement('i'); drag.t.className = 'thumb'; g.append(drag.t); g.classList.add('dragging');
+    try { g.setPointerCapture(e.pointerId); } catch {}
+  }
+  const b = g.getBoundingClientRect(), x = Math.max(0, Math.min(b.width - from.w, e.clientX - b.left - from.w / 2));
+  drag.at = { ...from, x };
+  drag.t.style.cssText = `width:${from.w}px;height:${from.h}px;top:${from.y - g.clientTop}px;left:${-g.clientLeft}px;transform:translateX(${x}px) scale(1.06)`;
+  const items = [...g.querySelectorAll(':scope > [data-act]')], mid = b.left + x + from.w / 2;
+  drag.to = items.reduce((a, c) => { const r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); return !a || d < a.d ? { c, d } : a; }, null).c;
+});
+const endDrag = e => {
+  const d = drag; drag = null; if (!d?.t) return;
+  d.t.remove(); d.g.classList.remove('dragging');
+  if (e.type === 'pointercancel') return;
+  eatClick = true; setTimeout(() => { eatClick = false; }, 60);
+  if (d.to !== d.on) { drop = d.at; d.to.dispatchEvent(new CustomEvent('click', { bubbles: true, detail: 'drag' })); drop = null; }
+};
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+window.addEventListener('click', e => { if (eatClick && e.isTrusted) { eatClick = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 // ---------- Switches: the knob stretches as it travels ----------
 const switchKey = s => [s.id, s.dataset.p, s.dataset.k].join('|');
@@ -85,8 +121,9 @@ function swing() {
 }
 document.addEventListener('input', e => {
   const i = e.target; if (i.type !== 'range') return;
+  const f = (i.value - i.min) / (i.max - i.min); i.style.setProperty('--at', f);
   const b = i.parentElement.querySelector('.bub'); if (!b) return;
-  const f = (i.value - i.min) / (i.max - i.min), now = performance.now(), x = f * (i.clientWidth - 28);
+  const now = performance.now(), x = f * (i.clientWidth - 28);
   if (tilt?.b !== b) { cancelAnimationFrame(tilt?.raf); tilt = { b, a: 0, v: 0, goal: 0, raf: 0, x, t: now - 100 }; }
   const speed = (x - tilt.x) / Math.max(16, now - tilt.t); tilt.x = x; tilt.t = now;
   b.textContent = i.value; b.style.setProperty('--at', f); b.classList.add('show');

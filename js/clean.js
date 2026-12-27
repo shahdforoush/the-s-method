@@ -80,6 +80,7 @@ function cleanPlan(n) {
   const r = n?.profile;
   if (!isObj(r) || !targetsOk(n.targets) || !isDay(n.startedOn || '')) return null;
   if (!['lose', 'gain', 'maintain'].includes(r.goal) || !['kg', 'cm', 'age'].every(k => Number.isFinite(r[k]) && r[k] > 0)) return null;
+  if (!(r.perWeekKg >= 0.2 && r.perWeekKg <= 1)) delete r.perWeekKg;
   if (n.brk && !(targetsOk(n.brk.targets) && isDay(n.brk.from || '') && isDay(n.brk.to || ''))) n.brk = null;
   if (n.custom && !['p', 'share'].every(k => Number.isFinite(n.custom[k]))) n.custom = null;
   if (n.undo && !targetsOk(n.undo.targets)) n.undo = null;
