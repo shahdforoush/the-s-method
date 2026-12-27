@@ -1,5 +1,5 @@
 // Local persistence and program helpers. All data stays on the device.
-import { cleanProgram, checkBackup } from './clean.js?v=13';
+import { cleanProgram, checkBackup } from './clean.js?v=14';
 
 const K = {
   program: 'aurum.program',
@@ -50,7 +50,7 @@ export const store = {
     };
   },
   importAll(data) {
-    if (!data || data.app !== 'aurum') throw new Error('Not an Aurum backup file.');
+    if (!data || data.app !== 'aurum') throw new Error('Not a backup file from this app.');
     data = checkBackup(data);
     if (data.state) write(K.state, data.state);
     if (data.sessions) write(K.sessions, data.sessions);
