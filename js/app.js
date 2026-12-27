@@ -1,12 +1,12 @@
-import { growFrom } from './motion.js?v=17';
+import { growFrom } from './motion.js?v=18';
 if (window.top !== window.self) { document.body.textContent = 'Open The S Method in its own window.'; throw new Error('The S Method does not run inside another page.'); }
 import {
   store, today, isoDate, parseDate, fmtDate, validateProgram, weekInfo, resolveDay, nextDay,
   daysDoneInWeek, lastEntry, repRange, e1rm, decodeProgram, rpeFor, toRpe, formatLabel,
   blockLetter as L, slotKey, techLabel, resolveItem, pctTarget,
-} from './store.js?v=17';
-import { lineChart } from './chart.js?v=17';
-import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=17';
+} from './store.js?v=18';
+import { lineChart } from './chart.js?v=18';
+import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=18';
 
 const BUILT_IN = 'programs/return-to-training-4-day.json';
 const $view = document.getElementById('view');
@@ -1110,6 +1110,41 @@ function saveSession() {
 }
 
 function updateDraft(fn) { const d = store.draft; if (!d) return; fn(d); store.draft = d; }
+
+// ---------- Swipe sideways to change tab ----------
+// The page follows the finger. Controls that use sideways movement themselves are left alone.
+const NO_SWIPE = 'input,select,textarea,video,.seg,.scroller,.weeks,[data-hold]';
+let swipe = null;
+const tabStep = d => { const l = [...$tabbar.querySelectorAll('.tab')]; return l[l.findIndex(x => x.classList.contains('on')) + d]; };
+const slide = (from, ms) => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $view.animate([{ transform: `translateX(${from}px)`, opacity: Math.abs(from) > 60 ? 0.3 : 1 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2, .8, .3, 1)' }); };
+$view.addEventListener('touchstart', e => {
+  if (swipe) { $view.style.transform = ''; swipe = null; }
+  const t = e.touches[0];
+  if (e.touches.length > 1 || $tabbar.classList.contains('hidden') || $view.inert || e.target.closest(NO_SWIPE)) return;
+  if (t.clientX < 24 || t.clientX > innerWidth - 24) return; // the phone's own back gesture
+  swipe = { x: t.clientX, y: t.clientY, at: e.timeStamp, dx: 0, on: false };
+}, { passive: true });
+$view.addEventListener('touchmove', e => {
+  if (!swipe) return;
+  const t = e.touches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  if (!swipe.on) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (e.touches.length > 1 || Math.abs(dx) < Math.abs(dy) * 1.4) { swipe = null; return; }
+    swipe.on = true;
+  }
+  if (e.cancelable) e.preventDefault();
+  swipe.dx = dx;
+  $view.style.transform = `translateX(${tabStep(dx < 0 ? 1 : -1) ? dx : dx * 0.2}px)`;
+}, { passive: false });
+const endSwipe = e => {
+  const s = swipe; swipe = null; if (!s?.on) return;
+  $view.style.transform = '';
+  const next = e.type === 'touchend' && tabStep(s.dx < 0 ? 1 : -1), fast = Math.abs(s.dx) / Math.max(1, e.timeStamp - s.at) > 0.45;
+  if (next && (Math.abs(s.dx) > innerWidth * 0.28 || (fast && Math.abs(s.dx) > 40))) { document.activeElement?.blur?.(); next.click(); slide(s.dx < 0 ? innerWidth * 0.6 : -innerWidth * 0.6, 260); }
+  else slide(tabStep(s.dx < 0 ? 1 : -1) ? s.dx : s.dx * 0.2, 200);
+};
+$view.addEventListener('touchend', endSwipe);
+$view.addEventListener('touchcancel', endSwipe);
 
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');

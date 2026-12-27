@@ -1,8 +1,8 @@
 // The Food tab: calorie plan, diary, food search, barcode scanner and the weekly review.
-import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=17';
-import * as N from './nutrition.js?v=17';
-import { searchBank, searchOnline, lookup, looksWrong, loadBank } from './foodbank.js?v=17';
-import { decode, checksumOk } from './barcode.js?v=17';
+import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=18';
+import * as N from './nutrition.js?v=18';
+import { searchBank, searchOnline, lookup, looksWrong, loadBank } from './foodbank.js?v=18';
+import { decode, checksumOk } from './barcode.js?v=18';
 
 let X; // helpers from app.js: { h, toast, openSheet, closeSheet, redraw, ICON }
 export const initFood = x => { X = x; };
@@ -185,14 +185,13 @@ function macroSheet() {
 // Four rings around one centre. Calories outside, then the macros from the biggest target in grams to the smallest.
 function rings(s, T) {
   const macros = [['c', 'Carbs'], ['p', 'Protein'], ['f', 'Fat']].sort((a, b) => T[b[0]] - T[a[0]]);
-  const all = [['kcal', 'Calories'], ...macros], left = T.kcal - s.kcal, unit = k => (k === 'kcal' ? 'kcal' : 'g');
-  const diff = (k, v, t) => { const x = Math.round(t) - Math.round(v); return x === 0 ? 'done' : x > 0 ? `${rd(x)} left` : `${rd(-x)} over`; };
-  const row = (k, l, v, t) => `<li><i class="r-${k}"></i><span>${l}</span><span class="num">${rd(v)} <span class="muted">/ ${rd(t)}<span class="u"> ${unit(k)}</span></span></span><span class="num muted">${diff(k, v, t)}</span></li>`;
+  const all = [['kcal', 'Calories'], ...macros], unit = k => (k === 'kcal' ? 'kcal' : 'g');
+  const diff = (v, t) => { const x = Math.round(t) - Math.round(v); return x === 0 ? 'done' : x > 0 ? `${rd(x)} left` : `${rd(-x)} over`; };
+  const row = (k, l, v, t) => `<li class="r-${k}"><p><span>${l}</span><span class="num muted">${diff(v, t)}</span></p><p class="num"><b>${rd(v)}</b> / ${rd(t)} ${unit(k)}</p></li>`;
   return `<div class="rings"><svg viewBox="0 0 200 200" aria-hidden="true">${all.map(([k], i) => {
-    const r = 92 - i * 16, len = 2 * Math.PI * r, part = T[k] > 0 ? Math.min(1, Math.max(0, s[k] / T[k])) : 0;
+    const r = 89.5 - i * 22.5, len = 2 * Math.PI * r, part = T[k] > 0 ? Math.min(1, Math.max(0, s[k] / T[k])) : 0;
     return `<g class="r-${k}"><circle class="trk" cx="100" cy="100" r="${r}"/>${part > 0.004 ? `<circle class="arc" cx="100" cy="100" r="${r}" stroke-dasharray="${(part * len).toFixed(1)} ${len.toFixed(1)}"/>` : ''}</g>`; }).join('')}</svg>
-      <p><b class="num">${rd(Math.abs(left))}</b><span>kcal ${left >= 0 ? 'left' : 'over'}</span></p></div>
-    <ul class="ring-key">${all.map(([k, l]) => row(k, l, s[k], T[k])).join('')}${row('fb', 'Fibre', s.fb, N.fibreFor(T.kcal))}</ul>`;
+    <ul class="ring-key">${all.map(([k, l]) => row(k, l, s[k], T[k])).join('')}${row('fb', 'Fibre', s.fb, N.fibreFor(T.kcal))}</ul></div>`;
 }
 export function foodView() {
   const plan = store.nutrition;
