@@ -43,7 +43,7 @@ export function cleanProgram(p) {
 }
 
 // Backups: free text stays text (it is escaped when shown); every other string loses markup characters.
-const FREE_TEXT = new Set(['notes', 'note', 'name', 'title', 'programTitle', 'reason', 'swappedFrom', 'swapReason', 'focus', 'reps', 'alt', 'swap']);
+const FREE_TEXT = new Set(['notes', 'note', 'name', 'title', 'programTitle', 'reason', 'swappedFrom', 'swapReason', 'focus', 'reps', 'alt', 'swap', 'brand', 'label', 'unit', 'lines']);
 export function cleanBackup(v, key = '', depth = 0) {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -53,6 +53,40 @@ export function cleanBackup(v, key = '', depth = 0) {
   const out = {};
   for (const [k, x] of Object.entries(v)) if (!BAD_KEYS.has(k)) out[k.replace(/[<>"'`&]/g, '').slice(0, 200)] = cleanBackup(x, k, depth + 1);
   return out;
+}
+
+// ---------- Food ----------
+const NUTR = ['kcal', 'p', 'c', 'f', 'fb', 'su', 'sf', 'na'];
+const amount = (v, max) => { const n = number(v); return n === undefined || n < 0 ? 0 : Math.min(max, Math.round(n * 100) / 100); };
+/** One food, from a database, a backup or the client. Values are per 100 g (or per serving when noG is set). */
+export function cleanFood(x) {
+  if (!x || typeof x !== 'object') return null;
+  const name = String(x.name ?? '').trim().slice(0, 140); if (!name) return null;
+  const per = {}; for (const k of NUTR) per[k] = amount(x.per?.[k], k === 'na' ? 1e5 : 3000);
+  const portions = (Array.isArray(x.portions) ? x.portions : []).slice(0, 8)
+    .map(p => ({ label: String(p?.label ?? '').slice(0, 60), g: amount(p?.g, 10000) })).filter(p => p.label && p.g > 0);
+  return { key: safeId(x.key || name), src: safeId(x.src || 'mine'), name, brand: String(x.brand ?? '').slice(0, 80), code: String(x.code ?? '').replace(/\D/g, '').slice(0, 14), noG: x.noG === true, per, portions };
+}
+export function cleanEntry(x) {
+  if (!x || typeof x !== 'object') return null;
+  const out = { id: safeId(x.id), meal: ['breakfast', 'lunch', 'dinner', 'snacks'].includes(x.meal) ? x.meal : 'snacks', name: String(x.name ?? 'Food').slice(0, 140), unit: String(x.unit ?? '').slice(0, 60), q: amount(x.q, 10000), g: amount(x.g, 1e5) };
+  for (const k of NUTR) out[k] = amount(x[k], k === 'na' ? 1e6 : 30000);
+  const food = x.food && cleanFood(x.food); if (food) out.food = food;
+  return out;
+}
+const list = (v, fn, max) => (Array.isArray(v) ? v : []).slice(0, max).map(fn).filter(Boolean);
+const targetsOk = t => isObj(t) && ['p', 'c', 'f', 'kcal'].every(k => Number.isFinite(t[k]) && t[k] >= 0 && t[k] < 20000);
+function cleanPlan(n) {
+  const r = n?.profile;
+  if (!isObj(r) || !targetsOk(n.targets) || !isDay(n.startedOn || '')) return null;
+  if (!['lose', 'gain', 'maintain'].includes(r.goal) || !['kg', 'cm', 'age'].every(k => Number.isFinite(r[k]) && r[k] > 0)) return null;
+  if (n.brk && !(targetsOk(n.brk.targets) && isDay(n.brk.from || '') && isDay(n.brk.to || ''))) n.brk = null;
+  if (n.custom && !['p', 'share'].every(k => Number.isFinite(n.custom[k]))) n.custom = null;
+  if (n.undo && !targetsOk(n.undo.targets)) n.undo = null;
+  n.rate = Number.isFinite(n.rate) ? n.rate : 0; n.startKg = Number.isFinite(n.startKg) ? n.startKg : r.kg;
+  if (!isDay(n.changedOn || '')) n.changedOn = n.startedOn;
+  n.reviews = list(n.reviews, v => (isObj(v) && isDay(v.date || '') && Array.isArray(v.lines) ? { ...v, next: targetsOk(v.next?.targets) ? v.next : null, stats: isObj(v.stats) ? v.stats : {} } : null), 60);
+  return n;
 }
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -81,6 +115,12 @@ export function checkBackup(raw) {
     }
   }
   if (b.checkins) out.checkins = Object.fromEntries(Object.entries(datesOnly(b.checkins)).filter(([, c]) => isObj(c)));
+  if (b.nutrition) { const n = cleanPlan(b.nutrition); if (n) out.nutrition = n; }
+  if (b.diary) out.diary = Object.fromEntries(Object.entries(datesOnly(b.diary)).map(([k, v]) => [k, list(v, cleanEntry, 100)]).filter(([, v]) => v.length));
+  if (isObj(b.foods)) out.foods = {
+    mine: list(b.foods.mine, cleanFood, 500), recent: list(b.foods.recent, cleanFood, 40), favs: list(b.foods.favs, cleanFood, 200),
+    meals: list(b.foods.meals, m => (isObj(m) && m.name ? { id: safeId(m.id), name: String(m.name).slice(0, 80), items: list(m.items, cleanEntry, 40) } : null), 100),
+  };
   if (b.waist) out.waist = datesOnly(b.waist);
   return out;
 }

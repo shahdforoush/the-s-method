@@ -4,8 +4,9 @@ import {
   store, today, isoDate, parseDate, fmtDate, validateProgram, weekInfo, resolveDay, nextDay,
   daysDoneInWeek, lastEntry, repRange, e1rm, decodeProgram, rpeFor, toRpe, formatLabel,
   blockLetter as L, slotKey, techLabel, resolveItem, pctTarget,
-} from './store.js?v=14';
-import { lineChart } from './chart.js?v=14';
+} from './store.js?v=15';
+import { lineChart } from './chart.js?v=15';
+import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=15';
 
 const BUILT_IN = 'programs/return-to-training-4-day.json';
 const $view = document.getElementById('view');
@@ -47,6 +48,9 @@ const ICON = {
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="M15.2 5.3l3.8-1 3 14.5-3.8 1z"/></svg>',
   progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 21h16"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg>',
+  food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5v17M4 3.5v5a3 3 0 0 0 6 0v-5M17 20.5v-7M17 13.5c-2 0-3-2.2-3-5s1.300-5 3-5z"/></svg>',
+  left: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg>',
+  right: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 5l7 7-7 7"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   swap: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3.5-3.5M17 17H5l3.5 3.5"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
@@ -186,9 +190,9 @@ function render() {
   if (!store.state.consent) { $tabbar.classList.add('hidden'); $view.innerHTML = consentView(p); keepAwake(false); return; }
   keepAwake(false);
   $tabbar.classList.remove('hidden');
-  $tabbar.innerHTML = ['today', 'program', 'programs', 'progress', 'more'].map(t =>
+  $tabbar.innerHTML = ['today', 'food', 'program', 'programs', 'progress', 'more'].map(t =>
     `<button type="button" class="tab ${ui.tab === t ? 'on' : ''}" ${ui.tab === t ? 'aria-current="page"' : ''} data-act="tab" data-tab="${t}">${ICON[t === 'programs' ? 'library' : t]}<span>${t === 'program' ? 'Plan' : cap(t)}</span></button>`).join('');
-  const views = { today: todayView, program: programView, programs: programsView, progress: progressView, more: moreView };
+  const views = { today: todayView, food: foodView, program: programView, programs: programsView, progress: progressView, more: moreView };
   $view.innerHTML = views[ui.tab](p);
   if (ui.tab === 'programs') loadCatalog('catalog-tab');
 }
@@ -199,7 +203,7 @@ const LEGAL = '<a class="link" href="privacy.html">Privacy</a> <a class="link" h
 function consentView(p) {
   return `<h1>Before you start</h1>
     <p class="lede">${h(p.title)} is ready. Please read this first.</p>
-    <section class="box"><h2>Your data</h2><p class="note gap">What you log, including bodyweight, check-ins and pain ratings, is health information. It is saved on this phone only. Nobody sees it unless you send it.</p></section>
+    <section class="box"><h2>Your data</h2><p class="note gap">What you log, including bodyweight, check-ins, pain ratings and food, is health information. It is saved on this phone only. Nobody sees it unless you send it. If you scan a barcode or search packaged foods, only that number or word goes to Open Food Facts.</p></section>
     <section class="box"><h2>Your health</h2><p class="note gap">This program is not medical advice. Check with a doctor first if you have a health condition, an injury, or are pregnant. Stop any exercise that causes sharp pain, chest pain or dizziness.</p></section>
     <div class="row gap legal">${LEGAL}</div>
     <button type="button" class="btn primary gap" data-act="agree">I agree to the terms and to saving my health data on this phone</button>`;
@@ -899,7 +903,7 @@ function progressView(p) {
   const avg = rollingAvg(bw);
   const cur = avgBetween(bw, 7, 0), prev = avgBetween(bw, 14, 7);
   const rate = cur !== null && prev !== null ? cur - prev : null;
-  const start = p.goals?.startWeight, goal = p.goals?.targetWeight;
+  const fg = foodGoal(), start = fg ? (fg.goal && Math.round(fg.start * 10) / 10) : p.goals?.startWeight, goal = fg ? fg.goal && Math.round(fg.goal * 10) / 10 : p.goals?.targetWeight;
   const part = start && goal && cur !== null ? Math.max(0, Math.min(1, (start - cur) / (start - goal))) : 0;
   const sessions = store.sessions;
   const cutoff = Date.now() - 90 * 864e5;
@@ -934,14 +938,14 @@ function progressView(p) {
       <dl class="figs lead">
         <div><dt>7-day average, ${h(units)}</dt><dd>${fmt(cur)}</dd></div>
         <div><dt>${h(units)} per week</dt><dd>${rate === null ? '–' : (rate > 0 ? '+' : '') + fmt(rate)}</dd></div>
-        ${goal ? `<div><dt>To goal</dt><dd>${cur !== null ? fmt(Math.max(0, cur - goal)) : '–'}</dd></div>` : ''}
+        ${goal ? `<div><dt>To goal</dt><dd>${cur !== null ? fmt(start && goal > start ? Math.max(0, goal - cur) : Math.max(0, cur - goal)) : '–'}</dd></div>` : ''}
       </dl>
       ${start && goal ? `<div class="goal-bar"><i style="transform:scaleX(${part})"></i></div><div class="row note num"><span>${start}</span><span>${goal} ${h(units)}</span></div>` : ''}
       ${bwRecent.length >= 2 ? lineChart([
         { points: bwRecent.map(x => ({ x: parseDate(x.date).getTime(), y: x.y })), cls: 'none', dots: true },
         { points: avgRecent.map(x => ({ x: parseDate(x.date).getTime(), y: x.y })), cls: 'line' },
       ], { goal: goal ?? null, height: 170, label: 'Bodyweight over the last 90 days' }) + `<div class="legend"><span><i class="dot"></i>Check-ins</span><span><i></i>Average</span>${goal ? '<span><i class="goal"></i>Goal</span>' : ''}</div>` : ''}
-      <p class="note gap">${h(weightGuidance(rate))}</p>
+      <p class="note gap">${h(fg ? fg.note : weightGuidance(rate))}</p>
     </div></section>
 
     <section class="sec"><h2>Strength</h2><div class="sec-body">
@@ -982,7 +986,7 @@ function moreView(p) {
     <h1>Settings</h1>
     <p class="lede">Everything you log is stored on this phone only.</p>
     <button type="button" class="btn primary gap" data-act="export">Send my log to coach</button>
-    <p class="note gap">The file holds your workouts, notes, bodyweight, waist, check-ins and pain ratings. It goes only to the person you pick, so check who that is.</p>
+    <p class="note gap">The file holds your workouts, notes, bodyweight, waist, check-ins, pain ratings, food plan and food diary. It goes only to the person you pick, so check who that is.</p>
 
     <section class="sec"><h2>Program</h2><div class="rows">
       <div class="row"><div>${h(p.title)}<p class="note">${plain(p.subtitle)}${p.coach ? `, coach ${h(p.coach)}` : ''}</p></div><button type="button" class="link" data-act="tab" data-tab="programs">Manage</button></div>
@@ -1112,8 +1116,9 @@ document.addEventListener('click', async e => {
   if (!el || el.disabled) return;
   const a = el.dataset.act;
   const p = store.program;
+  if (/^(nu|fd)-/.test(a) && foodClick(a, el)) return;
   switch (a) {
-    case 'tab': ui.tab = el.dataset.tab; ui.programWeek = null; render(); window.scrollTo(0, 0); break;
+    case 'tab': resetFood(); ui.tab = el.dataset.tab; ui.programWeek = null; render(); window.scrollTo(0, 0); break;
     case 'pick-day': ui.dayPick = el.dataset.day; render(); break;
     case 'start': if (!store.draft) startSession(el.dataset.day); break;
     case 'resume': ui.tab = 'session'; render(); window.scrollTo(0, 0); break;
@@ -1224,7 +1229,7 @@ document.addEventListener('click', async e => {
     case 'save-checkin': {
       const bw = num(document.getElementById('ci-bw')?.value);
       store.setCheckin(today(), { bw, saved: true });
-      ui.editCheckin = false; ui.forceCheckin = false; toast('Check-in saved'); keepScroll(render); break;
+      ui.editCheckin = false; ui.forceCheckin = false; keepScroll(render); if (!reviewCheckin()) toast('Check-in saved'); break;
     }
     case 'edit-checkin': ui.editCheckin = true; keepScroll(render); break;
     case 'ci-day': {
@@ -1303,6 +1308,7 @@ document.addEventListener('holdhint', e => toast(e.detail));
 
 document.addEventListener('input', e => {
   const el = e.target;
+  if (foodInput(el)) return;
   if (el.id === 'swap-q' && ui.swap) { ui.swap.q = el.value; document.getElementById('swap-list').innerHTML = swapList(); return; }
   const bind = el.dataset.bind;
   if (!bind) return;
@@ -1320,6 +1326,7 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (foodChange(el)) return;
   const bind = el.dataset.bind;
   // A set counts as done once its weight and reps (or just reps/time) are filled in.
   if ((bind === 'w' || bind === 'r') && store.draft) {
@@ -1360,6 +1367,8 @@ document.addEventListener('toggle', e => {
 }, true);
 
 function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+
+initFood({ h, toast, openSheet, closeSheet, ICON, redraw: () => keepScroll(render) });
 
 // ---------- Boot ----------
 async function loadFromHash() {

@@ -1,5 +1,5 @@
 // Local persistence and program helpers. All data stays on the device.
-import { cleanProgram, checkBackup } from './clean.js?v=14';
+import { cleanProgram, checkBackup } from './clean.js?v=15';
 
 const K = {
   program: 'aurum.program',
@@ -9,6 +9,9 @@ const K = {
   waist: 'aurum.waist',
   draft: 'aurum.draft',
   mine: 'aurum.myprograms',
+  nutrition: 'aurum.nutrition',
+  diary: 'aurum.diary',
+  foods: 'aurum.foods',
 };
 
 const read = (k, fallback) => {
@@ -42,11 +45,29 @@ export const store = {
   get draft() { return read(K.draft, null); },
   set draft(d) { d ? write(K.draft, d) : localStorage.removeItem(K.draft); },
 
+  // Food: the plan with its reviews, the diary by date, and the client's own foods and saved meals.
+  get nutrition() { return read(K.nutrition, null); },
+  set nutrition(n) { n ? write(K.nutrition, n) : localStorage.removeItem(K.nutrition); },
+  get diary() { return read(K.diary, {}); },
+  saveDay(date, list) {
+    const d = this.diary; if (list.length) d[date] = list; else delete d[date];
+    // Storage on the phone is small, so days older than four months keep only their totals.
+    const old = isoDate(new Date(Date.now() - 120 * 864e5));
+    for (const [k, v] of Object.entries(d)) if (k < old && v.length > 1) {
+      const sum = key => Math.round(v.reduce((a, x) => a + (Number(x[key]) || 0), 0) * 10) / 10;
+      d[k] = [{ id: k, meal: 'snacks', name: 'Day total', kcal: sum('kcal'), p: sum('p'), c: sum('c'), f: sum('f'), fb: sum('fb') }];
+    }
+    write(K.diary, d);
+  },
+  get foods() { return { mine: [], recent: [], favs: [], meals: [], ...read(K.foods, {}) }; },
+  patchFoods(patch) { write(K.foods, { ...this.foods, ...patch }); },
+
   exportAll() {
     return {
       app: 'aurum', exportedAt: new Date().toISOString(),
       programId: this.program?.id, programTitle: this.program?.title,
       state: this.state, sessions: this.sessions, checkins: this.checkins, waist: this.waist,
+      nutrition: this.nutrition, diary: this.diary, foods: this.foods,
     };
   },
   importAll(data) {
@@ -56,6 +77,9 @@ export const store = {
     if (data.sessions) write(K.sessions, data.sessions);
     if (data.checkins) write(K.checkins, data.checkins);
     if (data.waist) write(K.waist, data.waist);
+    if (data.nutrition) write(K.nutrition, data.nutrition);
+    if (data.diary) write(K.diary, data.diary);
+    if (data.foods) write(K.foods, data.foods);
   },
   resetAll() { Object.values(K).forEach(k => localStorage.removeItem(k)); },
 };
