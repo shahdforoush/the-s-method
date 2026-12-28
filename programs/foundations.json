@@ -1,0 +1,25 @@
+{
+  "title": "Foundations",
+  "subtitle": "3, 4 or 5 days a week · 12 weeks",
+  "note": "Machines, cables and isolation work for beginners, intermediates and anyone returning to training.",
+  "options": [
+    {
+      "days": 3,
+      "file": "foundations-3-day.json",
+      "split": "Full body",
+      "note": "Every muscle, every workout. The best start if you are new to lifting or your weeks are busy."
+    },
+    {
+      "days": 4,
+      "file": "foundations-4-day.json",
+      "split": "Upper / lower",
+      "note": "Two upper-body and two lower-body days. A good fit if you are returning to training or have a few months behind you."
+    },
+    {
+      "days": 5,
+      "file": "foundations-5-day.json",
+      "split": "Upper / lower / push / pull / legs",
+      "note": "The most work of the three. Choose it if you already train regularly and can recover from five days."
+    }
+  ]
+}

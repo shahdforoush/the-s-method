@@ -1,1 +1,13 @@
-[{"file":"return-to-training-4-day.json","title":"Return to Training","subtitle":"4-Day Full Body · 12 weeks"}]
+[
+ {
+  "file": "foundations-3-day.json",
+  "choose": "foundations.json",
+  "title": "Foundations",
+  "subtitle": "3, 4 or 5 days a week · 12 weeks"
+ },
+ {
+  "file": "return-to-training-4-day.json",
+  "title": "Return to Training",
+  "subtitle": "4-Day Full Body · 12 weeks"
+ }
+]

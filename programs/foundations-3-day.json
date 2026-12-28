@@ -1,0 +1,759 @@
+{
+  "schema": 2,
+  "id": "foundations-3day-v1",
+  "title": "Foundations",
+  "subtitle": "3 days a week · Full body · 12 weeks",
+  "client": "",
+  "coach": "",
+  "units": "lb",
+  "goals": {
+    "summary": "Build muscle, learn to feel each muscle work, and set up the base for future programs"
+  },
+  "weeks": [
+    {
+      "week": 1,
+      "block": "Block 1",
+      "sets": "half",
+      "deload": true,
+      "note": "Learn the machines. About half the sets, with light weights. Write down your seat and pad settings in the notes.",
+      "rpeCompound": "5–6",
+      "rpeIsolation": "6"
+    },
+    {
+      "week": 2,
+      "block": "Block 1",
+      "sets": "two",
+      "note": "Up to 2 sets per exercise. Slow, clean reps matter more than weight.",
+      "rpeCompound": "6",
+      "rpeIsolation": "6–7"
+    },
+    {
+      "week": 3,
+      "block": "Block 1",
+      "sets": "base",
+      "note": "Full sets from here. Find weights that leave 3–4 good reps in reserve.",
+      "rpeCompound": "6–7",
+      "rpeIsolation": "7"
+    },
+    {
+      "week": 4,
+      "block": "Block 1",
+      "sets": "base",
+      "note": "Hardest week of Block 1. Stop with about 3 reps left on the big machines.",
+      "rpeCompound": "7",
+      "rpeIsolation": "7–8"
+    },
+    {
+      "week": 5,
+      "block": "Block 2",
+      "sets": "half",
+      "deload": true,
+      "note": "Easy week: about half the sets. Keep last week’s weights and make every rep smooth.",
+      "rpeCompound": "6",
+      "rpeIsolation": "6–7"
+    },
+    {
+      "week": 6,
+      "block": "Block 2",
+      "sets": "base",
+      "note": "Add a little weight wherever you reached the top of the rep range.",
+      "rpeCompound": "7",
+      "rpeIsolation": "7–8"
+    },
+    {
+      "week": 7,
+      "block": "Block 2",
+      "sets": "base",
+      "note": "Focus on feeling the target muscle, especially on the slow lowering part.",
+      "rpeCompound": "7–8",
+      "rpeIsolation": "8"
+    },
+    {
+      "week": 8,
+      "block": "Block 2",
+      "sets": "plus",
+      "note": "Hardest week of Block 2: +1 set on the main lift (marked ★).",
+      "rpeCompound": "8",
+      "rpeIsolation": "8–9"
+    },
+    {
+      "week": 9,
+      "block": "Block 3",
+      "sets": "half",
+      "deload": true,
+      "note": "Easy week: about half the sets. Check your bodyweight trend and how your joints feel.",
+      "rpeCompound": "6",
+      "rpeIsolation": "6–7"
+    },
+    {
+      "week": 10,
+      "block": "Block 3",
+      "sets": "base",
+      "note": "Start slightly heavier than week 6.",
+      "rpeCompound": "7–8",
+      "rpeIsolation": "8"
+    },
+    {
+      "week": 11,
+      "block": "Block 3",
+      "sets": "base",
+      "note": "One drop set starts on the last set of marked exercises.",
+      "rpeCompound": "8",
+      "rpeIsolation": "8–9"
+    },
+    {
+      "week": 12,
+      "block": "Block 3",
+      "sets": "plus",
+      "note": "Hardest week of the program: +1 set on the main lift (marked ★). Your next program starts with an easy week.",
+      "rpeCompound": "8",
+      "rpeIsolation": "9"
+    }
+  ],
+  "days": [
+    {
+      "id": "d1",
+      "name": "Day 1",
+      "focus": "Quads + Chest & Back",
+      "warmup": [
+        {
+          "phase": "Raise",
+          "drill": "Bike or incline walk",
+          "dose": "3 min"
+        },
+        {
+          "phase": "Stretch",
+          "drill": "Half-kneeling hip-flexor stretch",
+          "dose": "30 s/side"
+        },
+        {
+          "phase": "Stretch",
+          "drill": "Doorway pec stretch",
+          "dose": "30 s/side"
+        },
+        {
+          "phase": "Mobilize",
+          "drill": "Knee-to-wall ankle rocks",
+          "dose": "10/side"
+        },
+        {
+          "phase": "Prehab",
+          "drill": "Band external rotation at side",
+          "dose": "12/side"
+        },
+        {
+          "phase": "Prehab",
+          "drill": "Glute bridge, 2-second squeeze",
+          "dose": "12"
+        }
+      ],
+      "blocks": [
+        {
+          "title": "Opener",
+          "format": "straight",
+          "items": [
+            {
+              "id": "goblet-squat",
+              "name": "Goblet squat",
+              "sets": 2,
+              "reps": "10",
+              "kind": "functional",
+              "track": "load",
+              "rpe": "5–6",
+              "rest": 45,
+              "notes": "Light: practise the squat pattern you will load in later programs. Elbows inside your knees at the bottom."
+            }
+          ]
+        },
+        {
+          "title": "Strength",
+          "format": "straight",
+          "items": [
+            {
+              "id": "leg-press",
+              "name": "Leg press",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Feet shoulder-width. Lower until your hips are about to roll off the pad, then push through the whole foot.",
+              "alt": "or Pendulum squat",
+              "priority": true,
+              "rest": 120
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "superset",
+          "rest": 90,
+          "notes": "Opposite muscles: press, then pull, then rest.",
+          "items": [
+            {
+              "id": "machine-chest-press",
+              "name": "Machine chest press",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Set the seat so the handles line up with mid-chest. Keep your shoulder blades back.",
+              "alt": "or Smith machine bench press"
+            },
+            {
+              "id": "seated-cable-row",
+              "name": "Seated cable row",
+              "sets": 3,
+              "reps": "10–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Pull with your elbows, then let your shoulder blades slide forward on the way back."
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 75,
+          "items": [
+            {
+              "id": "seated-leg-curl",
+              "name": "Seated leg curl",
+              "sets": 3,
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Lean forward slightly and take 2–3 seconds on the way back.",
+              "technique": {
+                "type": "drop",
+                "drops": 1,
+                "fromWeek": 11
+              }
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "superset",
+          "rest": 60,
+          "notes": "Same area: side delts, then rear delts, then rest.",
+          "items": [
+            {
+              "id": "machine-lateral",
+              "name": "Machine lateral raise",
+              "sets": 3,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Lead with your elbows and stop at shoulder height.",
+              "alt": "or Cable lateral raise"
+            },
+            {
+              "id": "reverse-pec-deck",
+              "name": "Reverse pec deck",
+              "sets": 3,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load",
+              "alt": "or Face pull"
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 60,
+          "items": [
+            {
+              "id": "standing-calf",
+              "name": "Standing calf raise",
+              "sets": 2,
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Pause for a second in the bottom stretch on every rep.",
+              "alt": "or Leg-press calf raise"
+            }
+          ]
+        },
+        {
+          "title": "Functional",
+          "format": "straight",
+          "rest": 30,
+          "items": [
+            {
+              "id": "pallof-press",
+              "name": "Half-kneeling Pallof press",
+              "sets": 2,
+              "reps": "10/side",
+              "kind": "functional",
+              "track": "reps"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "Day 2",
+      "focus": "Glutes + Shoulders & Lats + Arms",
+      "warmup": [
+        {
+          "phase": "Raise",
+          "drill": "Rower or elliptical",
+          "dose": "3 min"
+        },
+        {
+          "phase": "Stretch",
+          "drill": "Supine strap hamstring stretch",
+          "dose": "30 s/side"
+        },
+        {
+          "phase": "Stretch",
+          "drill": "Kneeling bench lat stretch",
+          "dose": "30 s"
+        },
+        {
+          "phase": "Mobilize",
+          "drill": "Open book rotation",
+          "dose": "6/side"
+        },
+        {
+          "phase": "Prehab",
+          "drill": "Scapular push-up",
+          "dose": "10"
+        },
+        {
+          "phase": "Prehab",
+          "drill": "Bird dog",
+          "dose": "6/side"
+        }
+      ],
+      "blocks": [
+        {
+          "title": "Opener",
+          "format": "straight",
+          "items": [
+            {
+              "id": "db-rdl",
+              "name": "Dumbbell Romanian deadlift",
+              "sets": 2,
+              "reps": "10",
+              "kind": "functional",
+              "track": "load",
+              "rpe": "5–6",
+              "rest": 45,
+              "notes": "Light: practise the hip hinge you will load in later programs. Push your hips back, flat back."
+            }
+          ]
+        },
+        {
+          "title": "Strength",
+          "format": "straight",
+          "items": [
+            {
+              "id": "machine-hip-thrust",
+              "name": "Machine hip thrust",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Finish by squeezing your glutes, not by arching your lower back.",
+              "alt": "or Glute bridge with a barbell",
+              "priority": true,
+              "rest": 120
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "superset",
+          "rest": 90,
+          "notes": "Opposite muscles: press, then pull, then rest.",
+          "items": [
+            {
+              "id": "machine-shoulder-press",
+              "name": "Machine shoulder press",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Ribs down, back on the pad. Stop when your hands reach about ear height if lower is uncomfortable.",
+              "alt": "or Seated dumbbell press"
+            },
+            {
+              "id": "lat-pulldown",
+              "name": "Wide-grip lat pulldown",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Think of driving your elbows down to your sides. Pause at the full stretch."
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 75,
+          "items": [
+            {
+              "id": "leg-extension",
+              "name": "Leg extension",
+              "sets": 3,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Pause for a second at the top, then lower for 2–3 seconds.",
+              "technique": {
+                "type": "drop",
+                "drops": 1,
+                "fromWeek": 11
+              }
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "superset",
+          "rest": 60,
+          "notes": "Opposite muscles: biceps, then triceps, then rest.",
+          "items": [
+            {
+              "id": "machine-preacher",
+              "name": "Machine preacher curl",
+              "sets": 3,
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load",
+              "alt": "or Cable curl"
+            },
+            {
+              "id": "pushdown",
+              "name": "Cable triceps pushdown",
+              "sets": 3,
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load"
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 60,
+          "items": [
+            {
+              "id": "cable-crunch",
+              "name": "Cable crunch",
+              "sets": 2,
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Curl your ribs toward your hips. Your hips stay still."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "name": "Day 3",
+      "focus": "Quads & Hamstrings + Upper Chest & Back",
+      "warmup": [
+        {
+          "phase": "Raise",
+          "drill": "Bike or incline walk",
+          "dose": "3 min"
+        },
+        {
+          "phase": "Stretch",
+          "drill": "Half-kneeling hip-flexor stretch",
+          "dose": "30 s/side"
+        },
+        {
+          "phase": "Stretch",
+          "drill": "Doorway pec stretch",
+          "dose": "30 s/side"
+        },
+        {
+          "phase": "Mobilize",
+          "drill": "Knee-to-wall ankle rocks",
+          "dose": "10/side"
+        },
+        {
+          "phase": "Prehab",
+          "drill": "Band external rotation at side",
+          "dose": "12/side"
+        },
+        {
+          "phase": "Prehab",
+          "drill": "Glute bridge, 2-second squeeze",
+          "dose": "12"
+        }
+      ],
+      "blocks": [
+        {
+          "title": "Opener",
+          "format": "straight",
+          "items": [
+            {
+              "id": "step-up",
+              "name": "Step-up",
+              "sets": 2,
+              "reps": "8/leg",
+              "kind": "functional",
+              "track": "load",
+              "rpe": "5–6",
+              "rest": 45,
+              "notes": "Light and controlled: finish your warm-up on one leg at a time. Bodyweight is fine."
+            }
+          ]
+        },
+        {
+          "title": "Strength",
+          "format": "straight",
+          "items": [
+            {
+              "id": "hack-squat",
+              "name": "Hack squat",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Back flat on the pad. Go as deep as you can with your heels down.",
+              "alt": "or Smith machine squat",
+              "priority": true,
+              "rest": 120
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "superset",
+          "rest": 90,
+          "notes": "Opposite muscles: press, then pull, then rest.",
+          "items": [
+            {
+              "id": "incline-press",
+              "name": "Incline machine press",
+              "sets": 3,
+              "reps": "8–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Handles start at upper-chest height. Use the Smith machine if there is no incline machine."
+            },
+            {
+              "id": "machine-row",
+              "name": "Machine row",
+              "sets": 3,
+              "reps": "10–12",
+              "kind": "compound",
+              "track": "load",
+              "notes": "Elbows out a little. Pause for a second with your shoulder blades together."
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 75,
+          "items": [
+            {
+              "id": "lying-leg-curl",
+              "name": "Lying leg curl",
+              "sets": 3,
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Keep your hips pressed into the pad."
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "superset",
+          "rest": 60,
+          "notes": "Opposite muscles: biceps, then triceps, then rest.",
+          "items": [
+            {
+              "id": "cable-curl",
+              "name": "Cable curl",
+              "sets": 2,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load"
+            },
+            {
+              "id": "oh-triceps-ext",
+              "name": "Overhead cable triceps extension",
+              "sets": 2,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load"
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 45,
+          "items": [
+            {
+              "id": "cable-lateral",
+              "name": "Cable lateral raise",
+              "sets": 2,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Lead with your elbow. Keep constant tension at the bottom."
+            }
+          ]
+        },
+        {
+          "title": "Hypertrophy",
+          "format": "straight",
+          "rest": 45,
+          "items": [
+            {
+              "id": "seated-calf",
+              "name": "Seated calf raise",
+              "sets": 2,
+              "reps": "12–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Pause for a second in the bottom stretch on every rep.",
+              "alt": "or Leg-press calf raise"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rehab": [],
+  "warmup": [
+    {
+      "phase": "Raise",
+      "drill": "Bike or incline walk",
+      "dose": "3 min"
+    },
+    {
+      "phase": "Stretch",
+      "drill": "Half-kneeling hip-flexor stretch",
+      "dose": "30 s/side"
+    },
+    {
+      "phase": "Stretch",
+      "drill": "Doorway pec stretch",
+      "dose": "30 s/side"
+    },
+    {
+      "phase": "Mobilize",
+      "drill": "Knee-to-wall ankle rocks",
+      "dose": "10/side"
+    },
+    {
+      "phase": "Prehab",
+      "drill": "Band external rotation at side",
+      "dose": "12/side"
+    },
+    {
+      "phase": "Prehab",
+      "drill": "Glute bridge, 2-second squeeze",
+      "dose": "12"
+    }
+  ],
+  "stretching": [
+    {
+      "area": "Hip flexors & quads",
+      "drill": "Half-kneeling hip-flexor stretch, glute squeezed",
+      "dose": "2 × 30–45 s/side"
+    },
+    {
+      "area": "Hamstrings",
+      "drill": "Supine strap hamstring stretch",
+      "dose": "2 × 30–45 s/side"
+    },
+    {
+      "area": "Glutes",
+      "drill": "Figure-4 stretch",
+      "dose": "2 × 30–45 s/side"
+    },
+    {
+      "area": "Calves",
+      "drill": "Wall calf stretch, knee straight",
+      "dose": "2 × 30–45 s/side"
+    },
+    {
+      "area": "Lats",
+      "drill": "Kneeling bench lat stretch",
+      "dose": "2 × 30–45 s"
+    },
+    {
+      "area": "Pecs",
+      "drill": "Doorway stretch, elbow at 90°, gentle",
+      "dose": "2 × 30 s/side"
+    },
+    {
+      "area": "T-spine",
+      "drill": "Open books or foam-roller extensions",
+      "dose": "8/side"
+    }
+  ],
+  "guide": [
+    {
+      "title": "Who this is for",
+      "items": [
+        "Beginners, intermediates, and anyone returning after time off.",
+        "Machines, cables and isolation work build muscle and teach you to feel each muscle work, without heavy barbell lifts.",
+        "The light openers practise the squat, hinge and single-leg patterns you will load in later programs."
+      ]
+    },
+    {
+      "title": "How each workout runs",
+      "items": [
+        "Day warm-up (5–10 min): easy cardio, stretches for the muscles you train that day, then prehab drills.",
+        "Opener: one light movement. Keep it easy.",
+        "Main lift next, while you are fresh. Warm-up sets come before the first working set.",
+        "Supersets pair opposite muscles or the same area: one set of each, back to back, then rest.",
+        "Every rep: lower for 2–3 seconds, pause briefly at the stretch, then lift with intent.",
+        "Whole session: 45–60 minutes in full weeks, shorter in easy weeks."
+      ]
+    },
+    {
+      "title": "Progression",
+      "items": [
+        "Three 4-week blocks. Each starts with an easy week and builds to its hardest week.",
+        "When every set reaches the top of the rep range at the target RPE, add the smallest weight step the machine allows.",
+        "RPE = effort out of 10. RPE 6: 4 or more reps left. RPE 7: 3 left. RPE 8: 2 left. RPE 9: 1 left.",
+        "New to lifting? Never go past RPE 8 on the big machines. If your form changes, the set is over.",
+        "Returning after time off? Start at about 50–60% of your old weights. They usually come back quickly.",
+        "Drop set (from week 11): after the last set, cut the weight 20–25% and go again once, without resting."
+      ]
+    },
+    {
+      "title": "Your week",
+      "items": [
+        "Leave a rest day between workouts, for example Monday, Wednesday, Friday.",
+        "Missed a workout? Do it on your next free day and carry on in order.",
+        "Machine busy or uncomfortable? Swap it for another exercise in the app.",
+        "Two or more of these: dreading the gym, worse sleep, weights or reps falling, more aches: take the next easy week early.",
+        "Sharp pain, or pain that lasts into the next day: stop that exercise and see a health professional if it continues."
+      ]
+    },
+    {
+      "title": "Nutrition and recovery",
+      "items": [
+        "Protein: 0.7–1 g per lb of bodyweight per day over 3–5 meals.",
+        "Set your calorie goal in the Food tab.",
+        "Steps: 8,000–10,000 a day. Sleep: 7–9 h."
+      ]
+    },
+    {
+      "title": "What comes next",
+      "items": [
+        "Finished all 12 weeks and training consistently? You are ready for a program with free-weight main lifts, such as Return to Training.",
+        "Still adding weight most weeks? Run Foundations again with slightly heavier starting weights."
+      ]
+    }
+  ]
+}
