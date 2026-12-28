@@ -1,26 +1,52 @@
-// Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'the-s-method-v20';
-const SHELL = [
-  './', 'index.html', 'styles.css?v=20', 'manifest.webmanifest?v=20',
-  'js/app.js?v=20', 'js/store.js?v=20', 'js/clean.js?v=20', 'js/chart.js?v=20', 'js/motion.js?v=20',
-  'js/food.js?v=20', 'js/foodbank.js?v=20', 'js/foodcommon.js?v=20', 'js/foodicons.js?v=20', 'js/nutrition.js?v=20', 'js/barcode.js?v=20', 'js/builder.js?v=20', 'js/files.js?v=20',
-  'privacy.html', 'terms.html',
-  'programs/return-to-training-4-day.json', 'library/exercises.json', 'library/foods.json',
-  'icons/logo-64.png', 'icons/logo-180.png', 'icons/logo-192.png', 'icons/logo-512.png',
-];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
-});
-// Network first (so updates arrive), falling back to cache when offline.
+// Offline copy of the app. Built by tools/release.rb: don't edit the published sw.js by hand.
+// Each release has its own folder (r21), so a phone can never mix files from two versions.
+const CACHE = 'the-s-method-r21';
+const CORE = ["./","index.html","r21/styles.css","manifest.webmanifest","r21/app.js","r21/barcode.js","r21/builder.js","r21/chart.js","r21/clean.js","r21/files.js","r21/food.js","r21/foodbank.js","r21/foodcommon.js","r21/foodicons.js","r21/motion.js","r21/nutrition.js","r21/store.js"];
+const EXTRA = ["privacy.html","terms.html","library/exercises.json","library/foods.json","programs/return-to-training-4-day.json","programs/index.json","icons/logo-512.png","icons/apple-touch-icon.png","icons/logo-64.png","icons/icon-192.png","icons/logo-180.png","icons/logo-192.png","icons/icon-maskable-512.png","icons/icon-512.png"];
+const fresh = u => new Request(u, { cache: 'reload' });
+
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  await c.addAll(CORE.map(fresh)); // all or nothing: the old version stays in charge if one fails
+  await self.skipWaiting();
+  await Promise.allSettled(EXTRA.map(u => c.add(fresh(u))));
+})()));
+
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+const saved = async (req, opt) => (await caches.open(CACHE)).match(req, opt);
+
+// A page: ask the network, but open the saved copy if it fails or takes too long.
+async function page(req) {
+  const keep = async () => (await saved(req, { ignoreSearch: true })) || saved('index.html');
+  const net = fetch(req).then(r => { if (r.status >= 500) throw new Error(); return r; });
+  net.catch(() => {});
+  const slow = new Promise(r => setTimeout(r, 3500)).then(keep);
+  try { return (await Promise.race([net, slow])) || await net; } catch { return (await keep()) || Response.error(); }
+}
+// Files of this release never change: use the saved one.
+async function own(req) {
+  const hit = await saved(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const r = await fetch(req);
+  if (r.ok) (await caches.open(CACHE)).put(req, r.clone());
+  return r;
+}
+// Programs, food list, icons: newest first, saved copy when offline. Never a page in place of a file.
+async function data(req) {
+  try {
+    const r = await fetch(req);
+    if (r.ok) (await caches.open(CACHE)).put(req, r.clone());
+    return r;
+  } catch (err) { const hit = await saved(req, { ignoreSearch: true }); if (hit) return hit; throw err; }
+}
+
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
-      return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
-  );
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.mode === 'navigate') return e.respondWith(page(e.request));
+  e.respondWith(u.pathname.includes('/r21/') ? own(e.request) : data(e.request));
 });

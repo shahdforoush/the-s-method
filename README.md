@@ -12,7 +12,7 @@ A minimal black, white and pastel-gold app. Clients use it to receive their prog
 | `coach/`, `coach.html` | Forward to The S Method Coach, the coach workspace (a private page on claude.ai; source in `../coach-portal/`) |
 | `programs/index.json` | General programs listed in the app's Import screen: `[{"file":"name.json","title":"…","subtitle":"…"}]` |
 | `programs/*.json` | General program files only. **This folder is public: never put a client's program here** |
-| `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and home-screen install |
+| `sw.template.js`, `manifest.webmanifest`, `icons/` | Offline support and home-screen install |
 
 ## Run it locally
 ```bash
@@ -21,7 +21,12 @@ ruby -run -e httpd app -p 8765
 Then open http://localhost:8765.
 
 ## Put it online (needed before clients can install it)
-Any static HTTPS host works, for example GitHub Pages, Netlify Drop or Cloudflare Pages. Upload the contents of the `app/` folder. After changing files, bump `VERSION` in `sw.js` so phones pick up the update.
+Any static HTTPS host works, for example GitHub Pages, Netlify Drop or Cloudflare Pages. Don't upload `app/` directly. Build the published files with `ruby tools/release.rb 22` (the next number), which fills `release/`:
+1. Upload the new `r22/` folder first and wait until every file in it is live.
+2. Then upload the files in the root of `release/` (`index.html`, `sw.js` and the rest).
+3. Leave older `r…/` folders and `js/` online, so phones that are mid-update still find their files.
+
+Each release has its own folder because GitHub Pages ignores `?v=` and can serve a mix of old and new files for about 10 minutes.
 
 ## Send a program to a client
 
