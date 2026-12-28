@@ -1,7 +1,9 @@
 // Finding foods: the built-in USDA list (works offline), then packaged foods from Open Food Facts when the client asks.
-import { cleanFood } from './clean.js?v=18';
+import { cleanFood } from './clean.js?v=19';
+import { COMMON } from './foodcommon.js?v=19';
 
 let bank = null;
+const byName = new Map(), vocab = new Map();
 const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9%]+/g) || [];
 const stem = w => (w.length > 3 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && w.endsWith('oes') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 const ALIAS = { yoghurt: 'yogurt', hamburger: 'burger', oats: 'oat', porridge: 'oatmeal', courgette: 'zucchini', aubergine: 'eggplant', prawn: 'shrimp', mince: 'ground', coke: 'cola', garbanzo: 'chickpea', capsicum: 'pepper' };
@@ -11,7 +13,9 @@ export async function loadBank() {
   if (bank) return bank;
   const r = await fetch('library/foods.json'); if (!r.ok) throw new Error('The food list could not be loaded. Check your connection.');
   const d = await r.json();
+  if (bank) return bank;
   bank = d.foods.map(row => ({ row, w: words(row[0]).map(norm) }));
+  for (const b of bank) { if (!byName.has(b.row[0])) byName.set(b.row[0], b); for (const w of b.w) if (w.length > 3) vocab.set(w, (vocab.get(w) || 0) + 1); }
   return bank;
 }
 const fromRow = r => cleanFood({
@@ -32,13 +36,56 @@ export function rank(q, w) {
   for (const x of w) if (FUSSY.has(x) && !q.includes(x)) score += 2.5;
   return score + w.length * 0.35;
 }
-// The plain version most people mean, shown first when it matches.
-const STAPLES = new Set(['Rice, white, cooked, no added fat', 'Rice, brown, cooked, no added fat', 'Egg, whole, boiled or poached', 'Egg, whole, fried with oil', 'Egg, white, cooked, no added fat', 'Chicken breast, baked, broiled, or roasted, skin not eaten, from raw', 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw', 'Almonds, unsalted', 'Bread, white', 'Bread, whole wheat', 'Bread, multigrain', 'Milk, whole', 'Milk, reduced fat (2%)', 'Milk, fat free (skim)', 'Fish, salmon, baked or broiled', 'Fish, salmon, Atlantic, farmed, raw', 'Beef, steak, NFS', 'Beef, steak, ribeye, lean and fat eaten', 'Shrimp, baked or broiled', 'Shrimp, cooked, NFS', 'Apple, raw', 'Banana, raw', 'Oats, raw', 'Tofu, extra firm, prepared with nigari', 'Potato, baked, NFS', 'Potato, boiled, NFS', 'Pizza, cheese, from restaurant or fast food, regular crust', 'Cheese, Cheddar', 'Yogurt, Greek, plain, lowfat', 'Yogurt, Greek, plain, whole milk', "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)", 'Fish, tuna, canned', 'Lentils, from dried, no added fat', 'Beans, black, mature seeds, cooked, boiled, without salt', 'Butter, NFS', 'Olive oil', 'Peanut butter', 'Beverages, Whey protein powder isolate', 'Beverages, Protein powder whey based', 'Cheese, cottage, lowfat, 1% milkfat', 'Avocado, raw', 'Broccoli, raw', 'Pasta, cooked', 'Oatmeal, regular or quick, made with water, no added fat', 'Coffee, brewed', 'Orange, raw', 'Strawberries, raw', 'Blueberries, raw', 'Carrots, raw', 'Tomatoes, raw', 'Honey', 'Ground turkey, cooked', 'Pork, chop, NFS', 'Hummus, plain', 'Sweet potato, baked, peel eaten, no added fat']);
+const PLAIN = new Set(COMMON.map(c => c.name));
+const COMMON_W = COMMON.map(c => words(c.label).map(norm));
+const commonFood = c => { const b = byName.get(c.name); return b && { ...fromRow(b.row), name: c.label }; };
+/** Everyday foods for a meal ('b', 'l', 'd' or 's'), most common first. */
+export async function commonFor(meal) { await loadBank(); return COMMON.filter(c => c.meals.includes(meal)).sort((a, b) => a.meals.indexOf(meal) - b.meals.indexOf(meal)).map(commonFood).filter(Boolean); }
+
+// Small typing slips: swap an unknown word for the closest word in the food list.
+function near(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let p2 = null, p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1);
+      low = Math.min(low, c[j]);
+    }
+    if (low > max) return max + 1;
+    p2 = p; p = c;
+  }
+  return p[b.length];
+}
+function fix(t) {
+  if (t.length < 4 || vocab.has(t)) return t;
+  for (const v of vocab.keys()) if (v.startsWith(t)) return t;
+  const max = t.length > 6 ? 2 : 1; let best = null;
+  for (const [v, n] of vocab) {
+    if (v[0] !== t[0]) continue;
+    // Someone may still be typing, so also compare with the start of longer words.
+    const d = Math.min(near(t, v, max), v.length > t.length ? near(t, v.slice(0, t.length), max) + 0.5 : 9);
+    if (d <= max + 0.5 && (!best || d < best.d || (d === best.d && n > best.n))) best = { v, d, n };
+  }
+  return best ? best.v : t;
+}
+// For everyday foods only where and how fully the words match counts; ties keep the list's order.
+function place(q, w) {
+  let s = 0;
+  for (const t of q) { let at = w.indexOf(t); if (at < 0) { at = w.findIndex(x => x.startsWith(t)); s += 0.5; } if (at < 0) return null; s += Math.min(at, 2); }
+  return s;
+}
+export const matchWords = text => words(text).map(norm);
+/** Everyday foods first under plain names, then the rest of the list. */
 export async function searchBank(text, limit = 40) {
-  const q = words(text).map(norm); if (!q.length) return [];
-  const hits = [];
-  for (const b of await loadBank()) { const s = rank(q, b.w); if (s !== null) hits.push([STAPLES.has(b.row[0]) ? s - 9 : s, b.row]); }
-  return hits.sort((a, b) => a[0] - b[0]).slice(0, limit).map(h => fromRow(h[1]));
+  let q = matchWords(text); if (!q.length) return { common: [], all: [] };
+  const list = await loadBank(); q = q.map(fix);
+  const common = COMMON.map((c, i) => [place(q, COMMON_W[i]), i]).filter(x => x[0] !== null).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8).map(x => COMMON[x[1]]);
+  if (q.join('').length < 2) return { common: common.map(commonFood).filter(Boolean), all: [] };
+  const shown = new Set(common.map(c => c.name)), hits = [];
+  for (const b of list) { if (shown.has(b.row[0])) continue; const s = rank(q, b.w); if (s !== null) hits.push([PLAIN.has(b.row[0]) ? s - 9 : s, b.row]); }
+  return { common: common.map(commonFood).filter(Boolean), all: hits.sort((a, b) => a[0] - b[0]).slice(0, limit).map(x => fromRow(x[1])) };
 }
 
 // ---------- Packaged foods (Open Food Facts) ----------

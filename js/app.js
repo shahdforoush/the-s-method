@@ -1,12 +1,12 @@
-import { growFrom } from './motion.js?v=18';
+import { growFrom } from './motion.js?v=19';
 if (window.top !== window.self) { document.body.textContent = 'Open The S Method in its own window.'; throw new Error('The S Method does not run inside another page.'); }
 import {
   store, today, isoDate, parseDate, fmtDate, validateProgram, weekInfo, resolveDay, nextDay,
   daysDoneInWeek, lastEntry, repRange, e1rm, decodeProgram, rpeFor, toRpe, formatLabel,
   blockLetter as L, slotKey, techLabel, resolveItem, pctTarget,
-} from './store.js?v=18';
-import { lineChart } from './chart.js?v=18';
-import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=18';
+} from './store.js?v=19';
+import { lineChart } from './chart.js?v=19';
+import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=19';
 
 const BUILT_IN = 'programs/return-to-training-4-day.json';
 const $view = document.getElementById('view');

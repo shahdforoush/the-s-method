@@ -1,5 +1,5 @@
 // Local persistence and program helpers. All data stays on the device.
-import { cleanProgram, checkBackup } from './clean.js?v=18';
+import { cleanProgram, checkBackup } from './clean.js?v=19';
 
 const K = {
   program: 'aurum.program',

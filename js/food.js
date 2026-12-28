@@ -1,8 +1,9 @@
 // The Food tab: calorie plan, diary, food search, barcode scanner and the weekly review.
-import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=18';
-import * as N from './nutrition.js?v=18';
-import { searchBank, searchOnline, lookup, looksWrong, loadBank } from './foodbank.js?v=18';
-import { decode, checksumOk } from './barcode.js?v=18';
+import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=19';
+import * as N from './nutrition.js?v=19';
+import { searchBank, searchOnline, lookup, looksWrong, commonFor, matchWords } from './foodbank.js?v=19';
+import { foodIcon, iconFor } from './foodicons.js?v=19';
+import { decode, checksumOk } from './barcode.js?v=19';
 
 let X; // helpers from app.js: { h, toast, openSheet, closeSheet, redraw, ICON }
 export const initFood = x => { X = x; };
@@ -213,7 +214,7 @@ export function foodView() {
       ${plan.brk && d >= plan.brk.from && d <= plan.brk.to ? '<p class="note">Planned week at maintenance.</p>' : ''}
     </section>
     ${MEALS.map(([k, l]) => { const it = list.filter(x => x.meal === k), y = yest.some(x => x.meal === k); return `<section class="sec meal"><div class="row"><h2>${l}</h2>${it.length ? `<span class="num note">${rd(sum(it).kcal)} kcal</span>` : ''}</div>
-      ${it.map(x => `<button type="button" class="item" data-act="fd-edit" data-id="${h(x.id)}"><span>${h(x.name)}<br><span class="note num">${x.unit ? `${rd(x.q, 2)} × ${h(x.unit)}, ` : ''}P ${rd(x.p)}, C ${rd(x.c)}, F ${rd(x.f)}</span></span><span class="end">${rd(x.kcal)}</span></button>`).join('')}
+      ${it.map(x => `<button type="button" class="item" data-act="fd-edit" data-id="${h(x.id)}">${foodIcon(x.name)}<span>${h(x.name)}<br><span class="note num">${x.unit ? `${rd(x.q, 2)} × ${h(x.unit)}, ` : ''}P ${rd(x.p)}, C ${rd(x.c)}, F ${rd(x.f)}</span></span><span class="end">${rd(x.kcal)}</span></button>`).join('')}
       <div class="links"><button type="button" class="link" data-act="fd-add" data-meal="${k}">Add food</button>${it.length ? `<button type="button" class="link quiet" data-act="fd-savemeal" data-meal="${k}">Save as a meal</button>` : y ? `<button type="button" class="link quiet" data-act="fd-copy" data-meal="${k}">Copy yesterday</button>` : ''}</div></section>`; }).join('')}
     <section class="sec"><h2>Morning weight</h2><div class="sec-body"><div class="row"><input class="input num" id="fd-bw" type="number" inputmode="decimal" step="0.1" aria-label="Bodyweight, ${u}" placeholder="Bodyweight, ${u}" value="${h(bw ?? '')}"><button type="button" class="btn small" data-act="fd-weigh">Save</button></div>
       <p class="note gap">${isToday ? `${ew} of the last 7 days logged. ` : ''}At least three a week, after the toilet and before eating. Day-to-day swings of 1 to 2% are normal.</p></div></section>
@@ -231,7 +232,7 @@ export function foodView() {
 const mealNow = () => { const x = new Date().getHours(); return x < 11 ? 'breakfast' : x < 16 ? 'lunch' : x < 21 ? 'dinner' : 'snacks'; };
 
 // ---------- Finding a food ----------
-const foodRow = (x, i) => { const p = x.noG ? { label: '1 serving', g: 100 } : x.portions[0] || { label: '100 g', g: 100 }; return `<button type="button" class="item" data-act="fd-pick" data-i="${i}"><span>${h(x.name)}<br><span class="note">${x.brand ? h(x.brand) + ', ' : ''}${h(p.label)}</span></span><span class="end">${rd(x.per.kcal * p.g / 100)}<br><span class="note">kcal</span></span></button>`; };
+const foodRow = (x, i) => { const p = x.noG ? { label: '1 serving', g: 100 } : x.portions[0] || { label: '100 g', g: 100 }; return `<button type="button" class="item" data-act="fd-pick" data-i="${i}">${foodIcon(x.name)}<span>${h(x.name)}<br><span class="note">${x.brand ? h(x.brand) + ', ' : ''}${h(p.label)}</span></span><span class="end">${rd(x.per.kcal * p.g / 100)}<br><span class="note">kcal</span></span></button>`; };
 function addSheet(meal) {
   if (meal) ui.meal = meal;
   ui.q = ''; ui.online = null;
@@ -239,27 +240,48 @@ function addSheet(meal) {
     <input class="input gap" id="fd-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search foods" placeholder="Search 12,600 foods">
     <div class="three gap"><button type="button" class="btn small" data-act="fd-scan">Scan</button><button type="button" class="btn small" data-act="fd-quick">Quick add</button><button type="button" class="btn small" data-act="fd-new">New food</button></div>
     <div id="fd-list" class="gap">${homeList()}</div>`);
-  loadBank().catch(() => {});
+  const m = ui.meal;
+  commonFor({ breakfast: 'b', lunch: 'l', dinner: 'd', snacks: 's' }[m]).then(l => { ui.common = { m, l }; if (ui.meal === m && !ui.q && $('fd-list')) $('fd-list').innerHTML = homeList(); }).catch(() => {});
+}
+const known = () => { const f = store.foods; return [...f.recent, ...f.favs, ...f.mine].filter((x, i, l) => l.findIndex(y => y.key === x.key) === i); };
+// How often, and how lately, each food was logged in the last four weeks. This meal counts most.
+function habits(meal) {
+  const score = {}, t = today();
+  for (let i = 0; i < 28; i++) for (const e of store.diary[N.addDays(t, -i)] || []) score[e.name] = (score[e.name] || 0) + (e.meal === meal ? 1 : 0.15) * (1 - i / 40);
+  return score;
+}
+const logName = x => (x.brand && !x.name.toLowerCase().includes(x.brand.toLowerCase()) ? `${x.name}, ${x.brand}` : x.name);
+// Builds headed groups while keeping ui.list in the same order as the rows on screen.
+function groups(parts) {
+  ui.list = []; let out = '';
+  for (const [title, list, extra = ''] of parts) { if (list.length) out += `<h3 class="gap">${title}</h3>${list.map(x => foodRow(x, ui.list.push(x) - 1)).join('')}`; out += extra; }
+  return out;
 }
 function homeList() {
-  const f = store.foods; ui.list = [...f.favs, ...f.recent.filter(r => !f.favs.some(x => x.key === r.key)), ...f.mine.filter(m => ![...f.favs, ...f.recent].some(x => x.key === m.key))];
-  const a = f.favs.length, b = ui.list.length - f.mine.filter(m => ![...f.favs, ...f.recent].some(x => x.key === m.key)).length;
-  const part = (t, from, to) => (to > from ? `<h3 class="gap">${t}</h3>${ui.list.slice(from, to).map((x, i) => foodRow(x, from + i)).join('')}` : '');
-  const meals = f.meals.length ? `<h3 class="gap">Saved meals</h3>${f.meals.map(m => `<button type="button" class="item" data-act="fd-usemeal" data-id="${h(m.id)}"><span>${h(m.name)}<br><span class="note">${m.items.length} foods</span></span><span class="end">${rd(sum(m.items).kcal)}<br><span class="note">kcal</span></span></button>`).join('')}` : '';
-  return part('Favourites', 0, a) + meals + part('Recent', a, b) + part('My foods', b, ui.list.length) || '<p class="empty">Foods you log show up here, ready to add again.</p>';
+  const f = store.foods, score = habits(ui.meal), seen = new Set();
+  const fresh = l => l.filter(x => !seen.has(x.key) && seen.add(x.key));
+  const usual = fresh(known().filter(x => score[logName(x)] >= 0.5).sort((a, b) => score[logName(b)] - score[logName(a)]).slice(0, 5));
+  // One of each kind, so the list isn't five sorts of egg.
+  const kinds = new Set(usual.map(x => iconFor(x.name)));
+  const ideas = (ui.common?.m === ui.meal ? ui.common.l : []).filter(x => !seen.has(x.key) && !kinds.has(iconFor(x.name)) && kinds.add(iconFor(x.name)));
+  const tips = [...usual, ...ideas.slice(0, 8 - usual.length)];
+  const meals = f.meals.length ? `<h3 class="gap">Saved meals</h3>${f.meals.map(m => `<button type="button" class="item" data-act="fd-usemeal" data-id="${h(m.id)}">${foodIcon(m.items[0]?.name)}<span>${h(m.name)}<br><span class="note">${m.items.length} foods</span></span><span class="end">${rd(sum(m.items).kcal)}<br><span class="note">kcal</span></span></button>`).join('')}` : '';
+  tips.forEach(x => seen.add(x.key));
+  return groups([[ui.meal === 'snacks' ? 'Snack suggestions' : `Suggested for ${ui.meal}`, tips, meals], ['Favourites', fresh(f.favs)], ['Recent', fresh(f.recent)], ['My foods', fresh(f.mine)]]) || '<p class="empty">Loading suggestions…</p>';
 }
 async function runSearch(q) {
   const el = $('fd-list'); ui.q = q; if (!el) return;
   if (!q.trim()) { el.innerHTML = homeList(); return; }
-  let res = [];
+  let res;
   try { res = await searchBank(q); } catch (e) { if (ui.q === q) el.innerHTML = `<p class="empty">${h(e.message)}</p>`; return; }
   if (ui.q !== q || !$('fd-list')) return;
-  const w = q.toLowerCase().split(/\s+/).filter(Boolean), f = store.foods;
-  const own = [...f.mine, ...f.recent.filter(r => r.src === 'off')].filter((x, i, l) => w.every(t => `${x.name} ${x.brand}`.toLowerCase().includes(t)) && l.findIndex(y => y.key === x.key) === i);
-  const on = ui.online?.q === q ? ui.online : null;
-  ui.list = [...own, ...(on?.list || []), ...res];
-  el.innerHTML = `${on ? `<p class="note">${on.list.length ? `${on.list.length} packaged foods first, then the built-in list.` : 'No packaged foods matched.'}</p>` : `<button type="button" class="btn" data-act="fd-online">Search packaged foods online</button>`}
-    ${ui.list.map(foodRow).join('') || '<p class="empty">Nothing in the built-in list. Try fewer words, search packaged foods, or add it as a new food.</p>'}`;
+  const w = matchWords(q), score = habits(ui.meal);
+  const own = !w.length ? [] : known().filter(x => { const n = matchWords(`${x.name} ${x.brand || ''}`); return w.every(t => n.some(y => y.startsWith(t))); }).sort((a, b) => (score[logName(b)] || 0) - (score[logName(a)] || 0)).slice(0, 6);
+  const on = ui.online?.q === q ? ui.online : null, has = new Set(own.map(x => x.key)), rest = l => l.filter(x => !has.has(x.key));
+  const web = q.trim().length < 3 ? '' : on ? (on.list.length ? '' : '<p class="note gap">No packaged foods matched.</p>') : '<button type="button" class="btn gap" data-act="fd-online">Search packaged foods online</button>';
+  const top = [['Your foods', own], ['Common foods', rest(res.common)]], all = ['All foods', rest(res.all)];
+  const html = groups(on?.list.length ? [['Packaged foods', rest(on.list)], ...top, all] : [...top, ['', [], web], all]);
+  el.innerHTML = ui.list.length ? html : `<p class="empty">Nothing matches yet. Try fewer words, search packaged foods, or add it as a new food.</p>${web}`;
 }
 async function goOnline(btn) {
   const q = ui.q; btn.disabled = true; btn.textContent = 'Searching…';
@@ -278,7 +300,7 @@ const amountOf = () => { const x = ui.food, g = (Number(ui.qty) || 0) * unitsOf(
 const facts = n => `<table class="simple facts"><tr><td><b>Calories</b></td><td><b>${rd(n.kcal)}</b></td></tr>${[['Protein', 'p', 1, 'g'], ['Carbs', 'c', 1, 'g'], ['Fibre', 'fb', 1, 'g'], ['Sugars', 'su', 1, 'g'], ['Fat', 'f', 1, 'g'], ['Saturated fat', 'sf', 1, 'g'], ['Sodium', 'na', 0, 'mg']].map(([l, k, d, u]) => `<tr><td>${['fb', 'su', 'sf'].includes(k) ? `<span class="sub">${l}</span>` : l}</td><td>${rd(n[k], d)} ${u}</td></tr>`).join('')}</table>`;
 function foodSheet(from) {
   const x = ui.food, fav = store.foods.favs.some(f => f.key === x.key);
-  sheet(`<h2 class="fname">${h(x.name)}</h2><p class="note">${x.brand ? h(x.brand) : x.src === 'usda' ? 'USDA food list' : 'My food'}</p>
+  sheet(`<div class="fhead">${foodIcon(x.name)}<div><h2 class="fname">${h(x.name)}</h2><p class="note">${x.brand ? h(x.brand) : x.src === 'usda' ? 'USDA food list' : 'My food'}</p></div></div>
     ${x.incomplete ? '<p class="say gap">Some nutrition values are missing for this product. Check it against the label.</p>' : looksWrong(x) ? '<p class="say gap">These calories and macros don’t add up. Check them against the label.</p>' : ''}
     <div class="two amt gap">${field('Amount', numIn('fd-qty', ui.qty))}${field('Unit', `<select class="input" id="fd-unit">${unitsOf(x).map((o, i) => `<option value="${i}" ${i === ui.unit ? 'selected' : ''}>${h(o.label)}</option>`).join('')}</select>`)}</div>
     <div class="field gap"><span>Meal</span>${seg('meal', MEALS, ui.meal, 'fd-meal')}</div>
@@ -290,7 +312,7 @@ function foodSheet(from) {
 function logFood() {
   const x = ui.food, a = amountOf(); if (!(a.g > 0)) return X.toast('Enter an amount');
   const u = unitsOf(x)[ui.unit], d = day();
-  const e = { id: uid(), meal: ui.meal, name: x.brand && !x.name.toLowerCase().includes(x.brand.toLowerCase()) ? `${x.name}, ${x.brand}` : x.name, unit: u.label, q: Number(ui.qty), g: Math.round(a.g * 10) / 10 };
+  const e = { id: uid(), meal: ui.meal, name: logName(x), unit: u.label, q: Number(ui.qty), g: Math.round(a.g * 10) / 10 };
   for (const k of KEYS) e[k] = Math.round(a[k] * 10) / 10;
   if (!saveDay(d, [...(store.diary[d] || []), e])) return;
   const { incomplete, ...keep } = x;
@@ -450,7 +472,7 @@ export function foodClick(a, el) {
 }
 let typing;
 export function foodInput(el) {
-  if (el.id === 'fd-q') { ui.q = el.value; clearTimeout(typing); typing = setTimeout(() => runSearch(el.value), 140); }
+  if (el.id === 'fd-q') { ui.q = el.value; clearTimeout(typing); typing = setTimeout(() => runSearch(el.value), 60); }
   else if (el.dataset.nu && el.type !== 'checkbox') { ui.form[el.dataset.nu] = el.value; if (['perWeek', 'weight'].includes(el.dataset.nu)) movePace(); }
   else if (el.dataset.mac) {
     ui.mac[el.dataset.mac] = Math.max(0, Math.round(val(el.value) || 0));
