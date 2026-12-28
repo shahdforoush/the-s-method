@@ -1,12 +1,13 @@
-import { growFrom } from './motion.js?v=19';
+import { growFrom } from './motion.js?v=20';
 if (window.top !== window.self) { document.body.textContent = 'Open The S Method in its own window.'; throw new Error('The S Method does not run inside another page.'); }
 import {
   store, today, isoDate, parseDate, fmtDate, validateProgram, weekInfo, resolveDay, nextDay,
   daysDoneInWeek, lastEntry, repRange, e1rm, decodeProgram, rpeFor, toRpe, formatLabel,
   blockLetter as L, slotKey, techLabel, resolveItem, pctTarget,
-} from './store.js?v=19';
-import { lineChart } from './chart.js?v=19';
-import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=19';
+} from './store.js?v=20';
+import { lineChart } from './chart.js?v=20';
+import { initBuilder, building, builderView, builderClick, builderInput, builderChange, openBuilder, closeBuilder, ownSection, cloudSection, takeIn } from './builder.js?v=20';
+import { initFood, foodView, foodClick, foodInput, foodChange, foodGoal, reviewCheckin, resetFood } from './food.js?v=20';
 
 const BUILT_IN = 'programs/return-to-training-4-day.json';
 const $view = document.getElementById('view');
@@ -82,8 +83,14 @@ async function loadLibrary() {
   } catch {
     try { data = JSON.parse(localStorage.getItem('aurum.library')); } catch { data = null; }
   }
-  if (data) { data.byId = Object.fromEntries(data.exercises.map(e => [e.id, e])); LIB = data; }
+  if (data) { LIB = data; addMine(); }
   return LIB;
+}
+/** The client's own exercises sit in the library next to the coach's. */
+function addMine() {
+  if (!LIB) return;
+  LIB.exercises = [...store.exercises, ...LIB.exercises.filter(e => !e.mine)];
+  LIB.byId = Object.fromEntries(LIB.exercises.map(e => [e.id, e]));
 }
 const typeLabel = k => LIB?.types.find(t => t.key === k)?.label || cap(k);
 const cautionsFor = ex => {
@@ -189,6 +196,7 @@ function render() {
   if (ui.tab === 'session') ui.tab = 'today';
   if (!store.state.consent) { $tabbar.classList.add('hidden'); $view.innerHTML = consentView(p); keepAwake(false); return; }
   keepAwake(false);
+  if (building()) { $tabbar.classList.add('hidden'); $view.innerHTML = builderView(); return; }
   $tabbar.classList.remove('hidden');
   $tabbar.innerHTML = ['today', 'food', 'program', 'programs', 'progress', 'more'].map(t =>
     `<button type="button" class="tab ${ui.tab === t ? 'on' : ''}" ${ui.tab === t ? 'aria-current="page"' : ''} data-act="tab" data-tab="${t}">${ICON[t === 'programs' ? 'library' : t]}<span>${t === 'program' ? 'Plan' : cap(t)}</span></button>`).join('');
@@ -224,31 +232,26 @@ function welcomeView() {
 }
 
 // ---------- Today ----------
+const liftRow = (it, wk) => `<div class="lx"><span>${h(it.name)}${it.priority && wk.sets === 'plus' ? ' <span class="star" title="Priority lift">★</span>' : ''}</span><span class="num">${it.sets} × ${h(it.reps)}</span></div>`;
+/** Exercises on the left, sets and reps on the right. Lifts done back to back share a gold line. */
 function blockCards(blocks, wk) {
-  return blocks.map((b, bi) => {
-    const fl = formatLabel(b.format, b.items.length);
-    const sub = [fl || '', b.rest ? `rest ${fmtSecs(b.rest)}` : ''].filter(Boolean).join(', ');
-    return `<section class="box bcard"><div class="bcard-h"><span class="tile">${L(bi)}</span><div><h3>${h(b.title)}</h3>${sub ? `<p class="note">${sub}</p>` : ''}</div></div>
-      ${b.items.map(it => `<div class="lx"><span>${h(it.name)}${it.priority && wk.sets === 'plus' ? ' <span class="star" title="Priority lift">★</span>' : ''}</span><span class="num">${it.sets} × ${h(it.reps)}</span></div>`).join('')}</section>`;
-  }).join('');
+  const joined = [...new Set(blocks.map(b => formatLabel(b.format, b.items.length)).filter(Boolean).map(s => s.toLowerCase()))];
+  return `<section class="box lifts">${blocks.map(b => `<div class="lgrp ${formatLabel(b.format, b.items.length) ? 'joined' : ''}">${b.items.map(it => liftRow(it, wk)).join('')}</div>`).join('')}
+    ${joined.length ? `<p class="note lkey"><i></i>Joined by a gold line: ${joined.join(' or ')}</p>` : ''}</section>`;
 }
 
 // Lifts and targets, block by block. Plan adds the coach's detail.
-function ledger(blocks, wk, dayId = null) {
-  return `<ol class="ledger">${blocks.map((b, bi) => {
+function ledger(blocks, wk, dayId) {
+  return `<div class="lifts">${blocks.map(b => {
     const fl = formatLabel(b.format, b.items.length);
-    const kind = [fl ? `${h(b.title)} ${h(fl.toLowerCase())}` : h(b.title), b.rest ? `rest ${fmtSecs(b.rest)}` : ''].filter(Boolean).join(', ');
-    return `<li><span class="ltr">${L(bi)}</span><div>${b.items.map(it => {
-      const detail = !dayId ? '' : [
-        it.rpe ? `RPE ${h(it.rpe)}` : '',
-        it.technique ? h(techLabel(it.technique)) : '',
-      ].filter(Boolean).join(', ');
-      return `<div class="lx"><span>${h(it.name)}${it.priority && wk.sets === 'plus' ? ' <span class="star" title="Priority lift">★</span>' : ''}</span><span class="num">${it.sets} × ${h(it.reps)}</span></div>
-        ${detail ? `<p class="lx-d">${detail}</p>` : ''}
-        ${dayId && it.notes ? `<p class="lx-d">${h(it.notes)}</p>` : ''}
-        ${dayId && it.swappedFrom ? `<div class="lx-d row"><span>Swapped from ${h(it.swappedFrom)}</span><button type="button" class="link" data-act="unswap" data-key="${h(slotKey(dayId, it.slot))}">Restore</button></div>` : ''}`;
-    }).join('')}<p class="lk">${kind}</p></div></li>`;
-  }).join('')}</ol>`;
+    return `<div class="lgrp ${fl ? 'joined' : ''}">${b.items.map(it => {
+      const detail = [it.rpe ? `RPE ${h(it.rpe)}` : '', it.technique ? h(techLabel(it.technique)) : '', !fl && (it.rest || b.rest) ? `rest ${fmtSecs(it.rest || b.rest)}` : ''].filter(Boolean).join(', ');
+      return `<div class="lcell">${liftRow(it, wk)}
+        ${detail ? `<p class="lx-d">${cap(detail)}</p>` : ''}
+        ${it.notes ? `<p class="lx-d">${h(it.notes)}</p>` : ''}
+        ${it.swappedFrom ? `<div class="lx-d row"><span>Swapped from ${h(it.swappedFrom)}</span><button type="button" class="link" data-act="unswap" data-key="${h(slotKey(dayId, it.slot))}">Restore</button></div>` : ''}</div>`;
+    }).join('')}${fl ? `<p class="lk">${h(fl)}${b.rest ? `, rest ${fmtSecs(b.rest)} after each round` : ''}</p>` : ''}</div>`;
+  }).join('')}</div>`;
 }
 
 function todayView(p) {
@@ -272,17 +275,17 @@ function todayView(p) {
       <p class="note num">${done.size} of ${p.days.length} workouts done${weekMin ? `, ${weekMin} minutes` : ''}</p></header>
     ${resume}
     <div class="days">
-      ${p.days.map(d => `<button type="button" class="day ${d.id === day.id ? 'on' : ''}" ${d.id === day.id ? 'aria-current="true"' : ''} data-act="pick-day" data-day="${h(d.id)}"><b>${h(d.name)}</b><small>${done.has(d.id) ? `${ICON.check}Done` : `${resolveDay(p, d, wk, st).flatMap(b => b.items).length} lifts`}</small></button>`).join('')}
+      ${p.days.map(d => `<button type="button" class="day ${d.id === day.id ? 'on' : ''}" ${d.id === day.id ? 'aria-current="true"' : ''} data-act="pick-day" data-day="${h(d.id)}"><b>${h(d.name)}</b><small>${done.has(d.id) ? `${ICON.check}Done` : (n => `${n} lift${n === 1 ? '' : 's'}`)(resolveDay(p, d, wk, st).flatMap(b => b.items).length)}</small></button>`).join('')}
     </div>
     <section class="box hero">
       <h2 class="big">${h(day.name)}</h2>
       <p class="lede">${h(day.focus)}</p>
       <dl class="figs"><div><dt>Exercises</dt><dd>${all.length}</dd></div><div><dt>Sets</dt><dd>${totalSets}</dd></div>${rpe ? `<div><dt>Main lift RPE</dt><dd>${h(rpe)}</dd></div>` : ''}</dl>
       ${wk.note ? `<p class="note">${h(wk.note)}</p>` : ''}
-      ${draft ? '' : `<button type="button" class="btn primary" data-act="start" data-day="${h(day.id)}">Start ${h(day.name)}</button>`}
+      ${draft ? '' : !all.length ? `<p class="note">No exercises in this workout yet.</p>${p.own ? `<button type="button" class="btn primary" data-act="bd-open" data-id="${h(p.id)}">Add exercises</button>` : ''}` : `<button type="button" class="btn primary" data-act="start" data-day="${h(day.id)}">Start ${h(day.name)}</button>`}
     </section>
-    ${dayWarmup(p, day).length ? `<details class="fold"><summary><span>Warm-up<small>${dayWarmup(p, day).length} drills, before your first set</small></span></summary><div class="fold-body"><table class="simple">${dayWarmup(p, day).map(x => `<tr><td>${h(x.drill)}<small>${h(x.phase)}</small></td><td>${h(x.dose)}</td></tr>`).join('')}</table></div></details>` : ''}
-    <div class="bcards">${blockCards(blocks, wk)}</div>
+    ${dayWarmup(p, day).length ? `<details class="fold"><summary><span>Warm-up<small>${dayWarmup(p, day).length} drill${dayWarmup(p, day).length === 1 ? '' : 's'}, before your first set</small></span></summary><div class="fold-body"><table class="simple">${dayWarmup(p, day).map(x => `<tr><td>${h(x.drill)}<small>${h(x.phase)}</small></td><td>${h(x.dose)}</td></tr>`).join('')}</table></div></details>` : ''}
+    ${all.length ? `<div class="bcards">${blockCards(blocks, wk)}</div>` : ''}
 
     ${checkinSection(p, ci)}
 
@@ -437,13 +440,11 @@ function checkFold(key, title, list, state, open) {
 }
 
 function blockView(p, d, b, bi, now) {
-  const multi = b.ids.length > 1;
   const fl = formatLabel(b.format, b.ids.length);
-  const restTxt = b.rest ? `Rest ${fmtSecs(b.rest)}${multi ? ' per round' : ''}` : '';
   return `<section class="block ${now ? 'now' : ''}" data-block="${bi}">
-    <div class="block-head"><span class="tile">${L(bi)}</span><div><h2>${h(b.title)}</h2><p class="note num">${[fl, fl ? restTxt.replace(/^R/, 'r') : restTxt].filter(Boolean).join(', ') || 'Straight sets'}</p></div></div>
+    ${fl ? `<p class="note num joint">${h(fl)}${b.rest ? `, rest ${fmtSecs(b.rest)} after each round` : ''}</p>` : ''}
     ${b.notes ? `<p class="note">${h(b.notes)}</p>` : ''}
-    ${b.ids.map((id, ii) => exerciseCard(p, d, d.items[id], multi ? `${L(bi)}${ii + 1}` : L(bi))).join('')}
+    ${b.ids.map(id => exerciseCard(p, d, d.items[id], fl ? 0 : b.rest || d.items[id].rest)).join('')}
   </section>`;
 }
 
@@ -454,7 +455,7 @@ function nowBlock(d) {
   return i >= 0 ? i : d.blocks.findIndex(open);
 }
 
-function exerciseCard(p, d, it, label) {
+function exerciseCard(p, d, it, restSecs) {
   const e = d.entries[it.id];
   const last = lastEntry(store.sessions, it.id, d.id);
   const [, hi] = repRange(it.reps);
@@ -462,10 +463,10 @@ function exerciseCard(p, d, it, label) {
   const unitLbl = it.track === 'time' ? 'Sec' : 'Reps';
   const tgt = pctTarget(p, it, store.sessions);
   const target = [
-    `${it.sets} × ${h(it.reps)}`,
     it.rpe ? `RPE ${h(it.rpe)}` : '',
     tgt ? (tgt.w != null ? `${h(it.pct)}% (about ${fmt(tgt.w)} ${h(p.units || 'lb')})` : `${h(it.pct)}% of 1RM`) : '',
     it.tempo ? `tempo ${h(it.tempo)}` : '',
+    restSecs ? `rest ${fmtSecs(restSecs)}` : '',
   ].filter(Boolean).join(', ');
 
   let hints = '';
@@ -495,15 +496,16 @@ function exerciseCard(p, d, it, label) {
 
   return `<div class="ex-card">
     <div class="ex-head">
-      <div><h3 class="ex-name">${label.length > 1 ? `${label} ` : ''}${h(it.name)}${it.priority && weekInfo(p, d.week).sets === 'plus' ? ' <span class="star" title="Priority lift">★</span>' : ''}</h3>
-        <p class="ex-target">${target}</p></div>
+      <div><h3 class="ex-name">${h(it.name)}${it.priority && weekInfo(p, d.week).sets === 'plus' ? ' <span class="star" title="Priority lift">★</span>' : ''}</h3>
+        ${target ? `<p class="ex-target">${cap(target)}</p>` : ''}</div>
+      <span class="ex-dose num">${it.sets} × ${h(it.reps)}</span>
       ${it.isRehab ? '' : `<button type="button" class="icon-btn" data-act="swap" data-id="${h(it.id)}" aria-label="Swap ${h(it.name)}">${ICON.swap}</button>`}
     </div>
     ${it.alt ? `<p class="note">${plain(cap(it.alt))}</p>` : ''}
     ${it.swappedFrom ? `<p class="note">Swapped from ${h(it.swappedFrom)}</p>` : ''}
     ${it.technique ? `<p class="say">${h(cap(techLabel(it.technique)))}</p>` : ''}
     ${it.weekNote ? `<p class="say">${h(it.weekNote)}</p>` : ''}
-    ${it.notes ? `<p class="say">Coach: ${h(it.notes)}</p>` : ''}
+    ${it.notes ? `<p class="say">${p.own ? '' : 'Coach: '}${h(it.notes)}</p>` : ''}
     ${tgt && tgt.w == null ? `<p class="note">Log a set and the app will work out ${h(it.pct)}% for you.</p>` : ''}
     ${rehab}${hints}
     <div class="sets">
@@ -541,7 +543,7 @@ function setRow(it, e, s, k, load, hi) {
 
 function painHint(it, painObj) {
   const max = Math.max(0, ...Object.values(painObj || {}).map(Number));
-  if (max > 5) return `<p class="stop">Stop this exercise today${it.swap ? `. Coach's swap: ${h(it.swap)}` : ''}. Tap the swap button to pick a pain-free alternative, and log it for your coach.</p>`;
+  if (max > 5) return `<p class="stop">Stop this exercise today${it.swap ? `. Suggested swap: ${h(it.swap)}` : ''}. Tap the swap button to pick a pain-free alternative, and log it for your coach.</p>`;
   if (max >= 4) return `<p>Pain 4–5: hold or cut the load 10–20%, shorten the range or slow the tempo.</p>`;
   return '';
 }
@@ -601,7 +603,7 @@ function restAfter(d, id, k) {
     const pos = b.ids.indexOf(id);
     for (let j = pos + 1; j < b.ids.length; j++) {
       const r2 = d.entries[b.ids[j]].sets.find(s => isMain(s) && s.n === row.n);
-      if (r2 && !r2.done) return { secs: 0, msg: `Next: ${L(bi)}${j + 1}, ${d.items[b.ids[j]].name}` };
+      if (r2 && !r2.done) return { secs: 0, msg: `Next: ${d.items[b.ids[j]].name}` };
     }
   }
   return { secs: (b && b.ids.length === 1 && it.rest) || b?.rest || it.rest || defaultRest(it) };
@@ -734,18 +736,19 @@ async function loadCatalog(target = 'catalog') {
     `<button type="button" class="item" data-act="load-catalog" data-file="${h(x.file)}"><span>${h(x.title)}<br><span class="note">${plain(x.subtitle)}</span></span><span class="end">Load</span></button>`).join('')}</section>`;
 }
 
+/** A finished workout keeps its name, even after its program is changed or removed. */
+const dayNameOf = s => s.dayName || [store.program, ...Object.values(store.myPrograms)].map(p => p?.days.find(d => d.id === s.dayId)?.name).find(Boolean) || 'Workout';
 function sessionDetailSheet(id) {
   const s = store.sessions.find(x => x.id === id), p = store.program;
   if (!s) return;
-  const day = p.days.find(d => d.id === s.dayId);
-  openSheet(`<h2>${h(day?.name || s.dayId)}, week ${s.week}</h2>
+  openSheet(`<h2>${h(dayNameOf(s))}, week ${s.week}</h2>
     <p class="note num">${fmtDate(s.date, { weekday: 'long', month: 'short', day: 'numeric' })}, ${s.seconds ? fmtClock(s.seconds * 1000) : `${s.minutes} min`}, RPE ${s.rpe ?? '–'}</p>
     <table class="simple gap">${s.items.map(it => {
       const e = s.entries[it.id]; if (!e) return '';
       const sets = e.sets.filter(x => x.done);
       if (!sets.length) return '';
       const pain = Object.entries(e.pain || {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k} ${v}/10`).join(', ');
-      return `<tr><td>${it.label ? `${h(it.label)} ` : ''}${h(it.name)}
+      return `<tr><td>${h(it.name)}
         ${it.swappedFrom ? `<small>Swapped from ${h(it.swappedFrom)}${it.swapReason ? `, ${h(it.swapReason.toLowerCase())}` : ''}</small>` : ''}
         ${pain ? `<span class="stop">Pain: ${h(pain)}</span>` : ''}</td>
         <td>${sets.map(x => (isMain(x) ? '' : x.t === 'warm' ? 'warm-up ' : 'then ') + (x.w !== '' && x.w !== undefined ? `${fmt(num(x.w))} × ${x.r}` : x.r) + (rpeOf(x) ? ` at ${rpeOf(x)}` : '')).join('<br>')}</td></tr>`;
@@ -774,7 +777,7 @@ function swapSheet(from) {
   const ex = LIB.byId[it.id];
   openSheet(`<h2>Swap exercise</h2>
     <p class="note">${h(it.name)}, ${ex ? `${h(ex.muscle.toLowerCase())}, ` : ''}${it.sets} × ${h(it.reps)}</p>
-    ${it.swap ? `<p class="say gap">Coach's suggestion: ${h(it.swap)}</p>` : ''}
+    ${it.swap ? `<p class="say gap">${store.program.own ? 'Your suggestion' : "Coach's suggestion"}: ${h(it.swap)}</p>` : ''}
     ${it.swappedFrom ? `<button type="button" class="btn gap" data-act="swap-restore">Back to ${h(it.swappedFrom)}</button>` : ''}
     <input class="input gap" id="swap-q" aria-label="Search exercises" placeholder="Search exercises" autocomplete="off" value="${h(s.q)}">
     <div class="scroller" id="swap-muscles">${['', ...LIB.muscles].map(m => `<button type="button" class="chip ${s.muscle === m ? 'on' : ''}" data-act="swap-muscle" data-v="${h(m)}">${m ? h(m) : 'All'}</button>`).join('')}</div>
@@ -842,15 +845,13 @@ function reorderSheet() {
   const d = store.draft;
   const arrows = (act, a, i, n) => `<button type="button" class="icon-btn" data-act="${act}" ${a} data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">${ICON.up}</button>
     <button type="button" class="icon-btn" data-act="${act}" ${a} data-d="1" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">${ICON.down}</button>`;
-  openSheet(`<h2>Reorder</h2><p class="note">Move whole blocks, or exercises inside a superset. Letters update as you go.</p>
+  openSheet(`<h2>Reorder</h2><p class="note">Move an exercise or a whole superset, or change the order inside one.</p>
     <div class="gap">${d.blocks.map((b, bi) => {
       const fl = formatLabel(b.format, b.ids.length);
       return `<div class="ro-block">
-        <div class="ro-row"><span class="ltr">${L(bi)}</span>
-          <div class="ro-t">${b.ids.length === 1 ? `${h(d.items[b.ids[0]].name)}<br><span class="note">${h(b.title)}</span>` : `${h(b.title)}${fl ? ` ${h(fl.toLowerCase())}` : ''}`}</div>
+        <div class="ro-row"><div class="ro-t">${b.ids.length === 1 ? h(d.items[b.ids[0]].name) : `<span class="note">${h(fl || 'Together')}</span>`}</div>
           ${arrows('ro-block', `data-b="${bi}"`, bi, d.blocks.length)}</div>
-        ${b.ids.length > 1 ? b.ids.map((id, ii) => `<div class="ro-row sub"><span class="ltr">${L(bi)}${ii + 1}</span>
-          <div class="ro-t">${h(d.items[id].name)}</div>${arrows('ro-item', `data-b="${bi}" data-i="${ii}"`, ii, b.ids.length)}</div>`).join('') : ''}
+        ${b.ids.length > 1 ? b.ids.map((id, ii) => `<div class="ro-row sub"><div class="ro-t">${h(d.items[id].name)}</div>${arrows('ro-item', `data-b="${bi}" data-i="${ii}"`, ii, b.ids.length)}</div>`).join('') : ''}
       </div>`;
     }).join('')}</div>
     <button type="button" class="btn primary gap" data-act="close-sheet">Done</button>`);
@@ -970,7 +971,7 @@ function progressView(p) {
     <section class="sec"><h2>Sessions</h2>
     ${sessions.length ? sessions.slice().reverse().slice(0, 30).map(s => `
       <button type="button" class="item" data-act="session-detail" data-id="${s.id}">
-        <span>${h(p.days.find(d => d.id === s.dayId)?.name || s.dayId)}, week ${s.week}<br><span class="note">${fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span></span>
+        <span>${h(dayNameOf(s))}, week ${s.week}<br><span class="note">${fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span></span>
         <span class="end">${durLabel(s)}<br>RPE ${s.rpe ?? '–'}</span></button>`).join('')
       : '<p class="empty">No sessions yet.</p>'}</section>
   `;
@@ -986,7 +987,7 @@ function moreView(p) {
     <h1>Settings</h1>
     <p class="lede">Everything you log is stored on this phone only.</p>
     <button type="button" class="btn primary gap" data-act="export">Send my log to coach</button>
-    <p class="note gap">The file holds your workouts, notes, bodyweight, waist, check-ins, pain ratings, food plan and food diary. It goes only to the person you pick, so check who that is.</p>
+    <p class="note gap">The file holds your workouts, notes, bodyweight, waist, check-ins, pain ratings, food plan, food diary and any programs you built. It goes only to the person you pick, so check who that is.</p>
 
     <section class="sec"><h2>Program</h2><div class="rows">
       <div class="row"><div>${h(p.title)}<p class="note">${plain(p.subtitle)}${p.coach ? `, coach ${h(p.coach)}` : ''}</p></div><button type="button" class="link" data-act="tab" data-tab="programs">Manage</button></div>
@@ -1003,7 +1004,7 @@ function moreView(p) {
 
     <section class="sec"><h2>Rest timer</h2><div class="rows">
       ${[['restCompound', 'Main lifts', [90, 120, 150, 180]], ['restIsolation', 'Accessories', [45, 60, 75, 90]]].map(([k, l, opts]) =>
-        `<div class="field"><span>${l}, when the coach hasn't set a rest</span><div class="seg" role="group" aria-label="${l} rest">${opts.map(o => `<button type="button" class="chip ${st[k] === o ? 'on' : ''}" aria-pressed="${st[k] === o}" data-act="rest-set" data-k="${k}" data-v="${o}">${fmtSecs(o)}</button>`).join('')}</div></div>`).join('')}
+        `<div class="field"><span>${l}, when the program doesn't set a rest</span><div class="seg" role="group" aria-label="${l} rest">${opts.map(o => `<button type="button" class="chip ${st[k] === o ? 'on' : ''}" aria-pressed="${st[k] === o}" data-act="rest-set" data-k="${k}" data-v="${o}">${fmtSecs(o)}</button>`).join('')}</div></div>`).join('')}
       ${onOff('restSound', st.restSound, 'Sound when rest ends')}
       ${onOff('keepAwake', st.keepAwake, 'Keep screen on in workouts')}
       <div class="row"><p class="note">The alert plays while The S Method is open on screen. iPhone pauses web apps in the background, so keep the screen on. If the ring switch is on silent, the sound may be muted.</p><button type="button" class="link" data-act="test-sound">Test sound</button></div>
@@ -1049,33 +1050,36 @@ function switchState(fromId, toId) {
 // ---------- Programs ----------
 function programsView(p) {
   const st = store.state;
-  const others = Object.values(store.myPrograms).filter(x => x.id !== p.id);
+  const others = Object.values(store.myPrograms).filter(x => x.id !== p.id && !x.own);
   return `
     <h1>Programs</h1>
-    <p class="lede">Every program your coach has given you. Switch any time: each keeps its own week and swaps, and your log is kept.</p>
+    <p class="lede">Programs from your coach, and ones you build yourself. Switch any time: each keeps its own week and swaps, and your log is kept.</p>
     <section class="box hero">
       <span class="badge">Active now</span><h2 class="big">${h(p.title)}</h2><p class="lede">${plain(p.subtitle)}</p>
-      <div class="row"><p class="note num">Week ${st.week} of ${p.weeks.length}</p><button type="button" class="btn primary small" data-act="tab" data-tab="program">View plan</button></div></section>
+      <div class="row"><p class="note num">Week ${st.week} of ${p.weeks.length}</p>${p.own ? `<button type="button" class="link" data-act="bd-open" data-id="${h(p.id)}">Edit</button>` : ''}<button type="button" class="btn primary small" data-act="tab" data-tab="program">View plan</button></div></section>
     ${others.length ? `<section class="sec"><h2>On this phone</h2><div class="rows">${others.map(x => {
       const wk = st.byProgram?.[x.id]?.week;
       return `<div class="row"><div>${h(x.title)}<p class="note">${plain(x.subtitle)}</p>${wk ? `<p class="note num">Paused at week ${wk}</p>` : ''}
         <button type="button" class="link quiet" data-act="remove-prog" data-id="${h(x.id)}">Remove</button></div>
         <button type="button" class="btn small" data-act="switch-prog" data-id="${h(x.id)}">Switch</button></div>`;
     }).join('')}</div></section>` : ''}
+    ${ownSection()}
     <div id="catalog-tab"></div>
-    <section class="sec"><h2>Add a program</h2><div class="sec-body"><button type="button" class="btn" data-act="import-sheet">Paste a link from your coach</button></div></section>`;
+    <section class="sec"><h2>Add a program</h2><div class="sec-body"><button type="button" class="btn" data-act="import-sheet">Paste a link from your coach</button></div></section>
+    ${cloudSection()}`;
 }
 
-async function exportData() {
-  const data = JSON.stringify(store.exportAll(), null, 2);
-  const name = `the-s-method-log-${today()}.json`;
-  const file = new File([data], name, { type: 'application/json' });
+const exportData = () => shareFile(new File([JSON.stringify(store.exportAll(), null, 2)], `the-s-method-log-${today()}.json`, { type: 'application/json' }));
+/** Opens the phone's share menu, or downloads the file where there isn't one. False if the client backed out. */
+async function shareFile(file) {
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Training log' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(file); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  toast(`Downloaded ${file.name}`);
+  return true;
 }
 
 function saveSession() {
@@ -1095,7 +1099,7 @@ function saveSession() {
     const it = d.items[id];
     return { id, name: it.name, track: it.track, kind: it.kind, label: b.ids.length > 1 ? `${L(bi)}${ii + 1}` : L(bi), block: b.title, swappedFrom: it.swappedFrom, swapReason: it.swapReason };
   }));
-  store.addSession({ id: d.id, date: isoDate(new Date(d.startedAt)), dayId: d.dayId, week: d.week, minutes, seconds, rpe: d.rpe ?? null, notes, items, entries });
+  store.addSession({ id: d.id, date: isoDate(new Date(d.startedAt)), dayId: d.dayId, dayName: p.days.find(x => x.id === d.dayId)?.name || '', week: d.week, minutes, seconds, rpe: d.rpe ?? null, notes, items, entries });
   store.draft = null;
   stopRest();
   closeSheet();
@@ -1152,6 +1156,7 @@ document.addEventListener('click', async e => {
   const a = el.dataset.act;
   const p = store.program;
   if (/^(nu|fd)-/.test(a) && foodClick(a, el)) return;
+  if (a.startsWith('bd-') && builderClick(a, el, e)) return;
   switch (a) {
     case 'tab': resetFood(); ui.tab = el.dataset.tab; ui.programWeek = null; render(); window.scrollTo(0, 0); break;
     case 'pick-day': ui.dayPick = el.dataset.day; render(); break;
@@ -1229,7 +1234,7 @@ document.addEventListener('click', async e => {
       const swaps = { ...(store.state.swaps || {}) };
       delete swaps[el.dataset.key];
       store.patchState({ swaps });
-      toast('Restored the coach’s exercise for future sessions');
+      toast('Restored the original exercise');
       keepScroll(render);
       break;
     }
@@ -1254,7 +1259,7 @@ document.addEventListener('click', async e => {
       d.minutes = num(document.getElementById('fin-min')?.value); d.notes = document.getElementById('fin-notes')?.value;
     }); finishSheet(); break;
     case 'save-session': saveSession(); break;
-    case 'close-sheet': closeSheet(); if (ui.tab === 'session') keepScroll(render); break;
+    case 'close-sheet': closeSheet(); if (ui.tab === 'session' || building()) keepScroll(render); break;
     case 'rate': {
       const c = store.checkins[today()] || {};
       const bw = document.getElementById('ci-bw')?.value;
@@ -1343,7 +1348,7 @@ document.addEventListener('holdhint', e => toast(e.detail));
 
 document.addEventListener('input', e => {
   const el = e.target;
-  if (foodInput(el)) return;
+  if (foodInput(el) || builderInput(el)) return;
   if (el.id === 'swap-q' && ui.swap) { ui.swap.q = el.value; document.getElementById('swap-list').innerHTML = swapList(); return; }
   const bind = el.dataset.bind;
   if (!bind) return;
@@ -1361,7 +1366,7 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', async e => {
   const el = e.target;
-  if (foodChange(el)) return;
+  if (foodChange(el) || builderChange(el)) return;
   const bind = el.dataset.bind;
   // A set counts as done once its weight and reps (or just reps/time) are filled in.
   if ((bind === 'w' || bind === 'r') && store.draft) {
@@ -1383,14 +1388,16 @@ document.addEventListener('change', async e => {
   }
   if (el.id === 'swap-keep' && ui.swap) { ui.swap.keep = el.checked; return; }
   if (el.dataset.actChange === 'progress-ex') { ui.progressEx = el.value; keepScroll(render); return; }
-  if (el.id === 'imp-file' || el.id === 'restore-file') {
+  if (el.id === 'imp-file' || el.id === 'restore-file' || el.id === 'bd-open') {
     const f = el.files?.[0]; if (!f) return;
     if (f.size > 20e6) { toast('That file is too large to be a backup from this app'); return; }
     try {
       const data = JSON.parse(await f.text());
-      if (el.id === 'imp-file') await loadProgram(data, 'file');
-      else { store.importAll(data); toast('Backup restored'); render(); }
-    } catch (err) { toast(err.message || 'That file could not be read'); }
+      if (el.id === 'bd-open' || data?.kind === 'programs') { const n = takeIn(data); closeSheet(); toast(n ? `${n} program${n > 1 ? 's' : ''} opened` : 'Nothing new in that copy'); render(); }
+      else if (el.id === 'imp-file') await loadProgram(data, 'file');
+      else { store.importAll(data); if (Array.isArray(data.programs)) takeIn(data, false); toast('Backup restored'); render(); }
+    } catch (err) { toast(err instanceof SyntaxError ? 'That file isn’t a copy from this app' : err.message || 'That file could not be read'); }
+    el.value = '';
   }
 });
 
@@ -1403,6 +1410,7 @@ document.addEventListener('toggle', e => {
 
 function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
 
+initBuilder({ h, toast, openSheet, closeSheet, ICON, uid, effort, addMine, loadLibrary, shareFile, library: () => LIB, redraw: () => keepScroll(render), use: p => loadProgram(p, ''), done: () => { ui.tab = 'programs'; render(); window.scrollTo(0, 0); } });
 initFood({ h, toast, openSheet, closeSheet, ICON, redraw: () => keepScroll(render) });
 
 // ---------- Boot ----------

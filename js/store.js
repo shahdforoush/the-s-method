@@ -1,5 +1,5 @@
 // Local persistence and program helpers. All data stays on the device.
-import { cleanProgram, checkBackup } from './clean.js?v=19';
+import { cleanProgram, checkBackup } from './clean.js?v=20';
 
 const K = {
   program: 'aurum.program',
@@ -12,6 +12,7 @@ const K = {
   nutrition: 'aurum.nutrition',
   diary: 'aurum.diary',
   foods: 'aurum.foods',
+  exercises: 'aurum.exercises',
 };
 
 const read = (k, fallback) => {
@@ -26,9 +27,12 @@ export const store = {
   saveMyProgram(p) { const m = this.myPrograms; m[p.id] = p; write(K.mine, m); },
   removeMyProgram(id) { const m = this.myPrograms; delete m[id]; write(K.mine, m); },
   set program(p) { write(K.program, p); },
+  // Exercises the client added to the library themselves.
+  get exercises() { return read(K.exercises, []); },
+  set exercises(list) { write(K.exercises, list); },
 
   get state() {
-    return { week: 1, rehabPhase: {}, restCompound: 150, restIsolation: 75, swaps: {}, restSound: true, keepAwake: true, checkinDay: null, startedOn: null, consent: null, byProgram: {}, ...read(K.state, {}) };
+    return { week: 1, rehabPhase: {}, restCompound: 150, restIsolation: 75, swaps: {}, restSound: true, keepAwake: true, checkinDay: null, startedOn: null, consent: null, byProgram: {}, cloudAt: null, ...read(K.state, {}) };
   },
   patchState(patch) { write(K.state, { ...this.state, ...patch }); },
 
@@ -69,6 +73,7 @@ export const store = {
       dayNames: Object.fromEntries((this.program?.days || []).map(d => [d.id, d.name])),
       state: this.state, sessions: this.sessions, checkins: this.checkins, waist: this.waist,
       nutrition: this.nutrition, diary: this.diary, foods: this.foods,
+      programs: Object.values(this.myPrograms).filter(p => p.own), exercises: this.exercises,
     };
   },
   importAll(data) {
@@ -167,8 +172,8 @@ export function techLabel(t) {
 /** Resolve a day item into a concrete exercise for the given week. */
 export function resolveItem(p, item, wk, state) {
   if (item.rehab) {
-    const block = p.rehab.find(r => r.id === item.rehab);
-    if (!block) return null;
+    const block = p.rehab?.find(r => r.id === item.rehab);
+    if (!block?.phases?.length) return null;
     const phaseN = state.rehabPhase[block.id] || 1;
     const ph = block.phases.find(x => x.phase === phaseN) || block.phases[0];
     return {

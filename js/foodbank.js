@@ -1,6 +1,6 @@
 // Finding foods: the built-in USDA list (works offline), then packaged foods from Open Food Facts when the client asks.
-import { cleanFood } from './clean.js?v=19';
-import { COMMON } from './foodcommon.js?v=19';
+import { cleanFood } from './clean.js?v=20';
+import { COMMON } from './foodcommon.js?v=20';
 
 let bank = null;
 const byName = new Map(), vocab = new Map();

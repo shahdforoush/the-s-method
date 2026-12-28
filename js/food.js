@@ -1,9 +1,9 @@
 // The Food tab: calorie plan, diary, food search, barcode scanner and the weekly review.
-import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=19';
-import * as N from './nutrition.js?v=19';
-import { searchBank, searchOnline, lookup, looksWrong, commonFor, matchWords } from './foodbank.js?v=19';
-import { foodIcon, iconFor } from './foodicons.js?v=19';
-import { decode, checksumOk } from './barcode.js?v=19';
+import { store, today, fmtDate, parseDate, isoDate } from './store.js?v=20';
+import * as N from './nutrition.js?v=20';
+import { searchBank, searchOnline, lookup, looksWrong, commonFor, matchWords } from './foodbank.js?v=20';
+import { foodIcon, iconFor } from './foodicons.js?v=20';
+import { decode, checksumOk } from './barcode.js?v=20';
 
 let X; // helpers from app.js: { h, toast, openSheet, closeSheet, redraw, ICON }
 export const initFood = x => { X = x; };
