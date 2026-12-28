@@ -5,8 +5,10 @@ A minimal black, white and pastel-gold app. Clients use it to receive their prog
 ## Files
 | Path | What it is |
 |---|---|
-| `index.html`, `styles.css`, `js/` | The client app (Today, Program, Library, Progress, More) |
+| `index.html`, `styles.css`, `js/` | The client app (Today, Food, Plan, Programs, Progress, More) |
 | `library/exercises.json` | Exercise library: each exercise has a `type` list, a main `muscle`, equipment, a cue and injury `flags` |
+| `library/foods.json` | Built-in food list: about 12,600 USDA foods (public domain). Rebuild with `../tools/build-foods.py` |
+| `js/nutrition.js`, `js/food.js`, `js/foodbank.js`, `js/barcode.js` | Calorie maths, Food tab, food search, barcode reader. Packaged foods come from Open Food Facts (ODbL, keep the credit on the Food tab) |
 | `coach/`, `coach.html` | Forward to The S Method Coach, the coach workspace (a private page on claude.ai; source in `../coach-portal/`) |
 | `programs/index.json` | General programs listed in the app's Import screen: `[{"file":"name.json","title":"…","subtitle":"…"}]` |
 | `programs/*.json` | General program files only. **This folder is public: never put a client's program here** |
@@ -42,9 +44,15 @@ To make a new program, copy `programs/return-to-training-4-day.json` and edit it
 
 Older schema-1 programs (a flat `items` list with RIR targets) still load: each exercise becomes its own block and RIR is shown as RPE.
 
+## Programs clients build themselves
+- `js/builder.js` is the workout builder (Programs tab, **Build a program**). It has the same options as the coach site and uses the exercise library plus the client's own exercises.
+- Built programs are marked `own: true` with an `own-…` id and are stored only on the phone (`aurum.myprograms`, `aurum.exercises`). Programs from the coach can be loaded, swapped and reordered, but not edited or exported.
+- `js/files.js` writes the Excel file and the PDF on the phone, with no outside library. Programs with non-Latin names get a PDF made of page pictures.
+- **Save a copy to my cloud** hands a file to the phone's share menu; **Open a copy** reads it back through `js/clean.js`. There is no automatic sync, because that needs accounts.
+
 ## Security and privacy
 - `js/clean.js` cleans every program link, program file and backup before it is stored. Send anything new from outside through it.
-- `index.html` has a Content-Security-Policy that only runs the app's own scripts. Don't add inline scripts, trackers or third-party files.
+- `index.html` has a Content-Security-Policy that only runs the app's own scripts. Don't add inline scripts, trackers or third-party files. The only outside addresses allowed are the two Open Food Facts ones used for packaged foods.
 - `privacy.html` and `terms.html` describe how the app really works. Update them when that changes.
 
 ## Notes
