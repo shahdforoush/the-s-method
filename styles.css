@@ -512,3 +512,11 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 
 .src { margin-top: var(--s-5); padding: 0 var(--s-1); }
 .src .link { display: inline; padding: 0; color: var(--text); }
 @media (max-width: 360px) { .rings { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: var(--s-3); } }
+
+/* Food pictures */
+.fi { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #201f1d; }
+.fi svg { width: 30px; height: 30px; display: block; }
+.item > .fi + span { flex: 1; min-width: 0; }
+.fhead { display: flex; gap: 12px; align-items: center; padding-right: 44px; }
+.fhead > div { min-width: 0; }
+.fhead .fi { width: 52px; height: 52px; } .fhead .fi svg { width: 38px; height: 38px; }
