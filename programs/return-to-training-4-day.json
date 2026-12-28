@@ -156,7 +156,7 @@
             {
               "id": "lying-leg-curl",
               "name": "Lying leg curl",
-              "sets": 3,
+              "sets": 2,
               "reps": "10",
               "kind": "isolation",
               "track": "load",
@@ -200,7 +200,7 @@
         },
         {
           "title": "Hypertrophy",
-          "format": "straight",
+          "format": "superset",
           "items": [
             {
               "id": "incline-db-press",
@@ -209,14 +209,7 @@
               "reps": "8–12",
               "kind": "compound",
               "track": "load"
-            }
-          ],
-          "rest": 90
-        },
-        {
-          "format": "straight",
-          "rest": 90,
-          "items": [
+            },
             {
               "sets": 3,
               "reps": "8–12",
@@ -226,7 +219,8 @@
               "track": "load"
             }
           ],
-          "title": "Hypertrophy"
+          "rest": 120,
+          "notes": "Antagonist superset: press, then pull, then rest."
         },
         {
           "title": "Hypertrophy",
@@ -279,7 +273,7 @@
             {
               "id": "standing-calf",
               "name": "Standing calf raise",
-              "sets": 4,
+              "sets": 3,
               "reps": "10–15",
               "kind": "isolation",
               "track": "load",
@@ -615,7 +609,7 @@
             {
               "id": "pec-deck",
               "name": "Pec deck",
-              "sets": 3,
+              "sets": 2,
               "reps": "12–15",
               "kind": "isolation",
               "track": "load",
@@ -628,7 +622,7 @@
             {
               "id": "face-pull",
               "name": "Face pull",
-              "sets": 3,
+              "sets": 2,
               "reps": "12–15",
               "kind": "isolation",
               "track": "load"
@@ -705,7 +699,8 @@
               "track": "load",
               "rpe": "5–6",
               "rest": 45,
-              "notes": "Bodyweight. Squeeze the glutes at the top."
+              "notes": "Bodyweight. Squeeze the glutes at the top.",
+              "noWarm": true
             }
           ],
           "notes": "Opener: light and smooth, RPE 5–6. It finishes the warm-up."
@@ -771,7 +766,7 @@
             {
               "id": "incline-db-curl",
               "name": "Incline dumbbell curl",
-              "sets": 3,
+              "sets": 2,
               "reps": "10–15",
               "kind": "isolation",
               "track": "load"
@@ -779,7 +774,7 @@
             {
               "id": "kickback",
               "name": "Cable triceps kickback",
-              "sets": 3,
+              "sets": 2,
               "reps": "12–15",
               "kind": "isolation",
               "track": "load"
@@ -791,7 +786,7 @@
         {
           "title": "Hypertrophy",
           "format": "straight",
-          "rest": 60,
+          "rest": 45,
           "items": [
             {
               "id": "machine-lateral",
@@ -843,9 +838,7 @@
       ]
     }
   ],
-  "rehab": [
-
-  ],
+  "rehab": [],
   "warmup": [
     {
       "phase": "Raise",
