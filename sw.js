@@ -1,7 +1,7 @@
 // Offline copy of the app. Built by tools/release.rb: don't edit the published sw.js by hand.
-// Each release has its own folder (r21), so a phone can never mix files from two versions.
-const CACHE = 'the-s-method-r21';
-const CORE = ["./","index.html","r21/styles.css","manifest.webmanifest","r21/app.js","r21/barcode.js","r21/builder.js","r21/chart.js","r21/clean.js","r21/files.js","r21/food.js","r21/foodbank.js","r21/foodcommon.js","r21/foodicons.js","r21/motion.js","r21/nutrition.js","r21/store.js"];
+// Each release has its own folder (r22), so a phone can never mix files from two versions.
+const CACHE = 'the-s-method-r22';
+const CORE = ["./","index.html","r22/styles.css","manifest.webmanifest","r22/app.js","r22/barcode.js","r22/builder.js","r22/chart.js","r22/clean.js","r22/files.js","r22/food.js","r22/foodbank.js","r22/foodcommon.js","r22/foodicons.js","r22/motion.js","r22/nutrition.js","r22/store.js"];
 const EXTRA = ["privacy.html","terms.html","library/exercises.json","library/foods.json","programs/return-to-training-4-day.json","programs/index.json","icons/logo-512.png","icons/apple-touch-icon.png","icons/logo-64.png","icons/icon-192.png","icons/logo-180.png","icons/logo-192.png","icons/icon-maskable-512.png","icons/icon-512.png"];
 const fresh = u => new Request(u, { cache: 'reload' });
 
@@ -48,5 +48,5 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') return e.respondWith(page(e.request));
-  e.respondWith(u.pathname.includes('/r21/') ? own(e.request) : data(e.request));
+  e.respondWith(u.pathname.includes('/r22/') ? own(e.request) : data(e.request));
 });
