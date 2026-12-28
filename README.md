@@ -63,3 +63,5 @@ Older schema-1 programs (a flat `items` list with RIR targets) still load: each 
 ## Notes
 - iOS can clear website data for sites that aren't installed. Clients should install the app to the home screen and use it from there.
 - To turn this into a native App Store app later, wrap it with Capacitor (needs Xcode and an Apple Developer account).
+
+**Speed and updates (from r24):** the app opens from its saved copy at once; a new `sw.js` downloads the next release in the background and the page switches when nothing is in progress. The food and exercise lists are published under content-based names (`library/foods.<hash>.json`) by `tools/release.rb`; upload any new-named list and the `rN/` folder first, confirm they are live, then the root files. The worker refuses to install if `index.html` isn't from the same release.
