@@ -1,7 +1,7 @@
 // Offline copy of the app. Built by tools/release.rb: don't edit the published sw.js by hand.
-// Each release has its own folder (r28), so a phone can never mix files from two versions.
-const CACHE = 'the-s-method-r28';
-const CORE = ["./","index.html","r28/styles.css","manifest.webmanifest","r28/app.js","r28/barcode.js","r28/builder.js","r28/chart.js","r28/clean.js","r28/files.js","r28/food.js","r28/foodbank.js","r28/foodcommon.js","r28/foodicons.js","r28/motion.js","r28/nutrition.js","r28/store.js","r28/warmups.js"];
+// Each release has its own folder (r29), so a phone can never mix files from two versions.
+const CACHE = 'the-s-method-r29';
+const CORE = ["./","index.html","r29/styles.css","manifest.webmanifest","r29/app.js","r29/barcode.js","r29/builder.js","r29/chart.js","r29/clean.js","r29/files.js","r29/food.js","r29/foodbank.js","r29/foodcommon.js","r29/foodicons.js","r29/motion.js","r29/nutrition.js","r29/store.js","r29/warmups.js"];
 const EXTRA = ["privacy.html","terms.html","programs/foundations.json","programs/foundations-3-day.json","programs/foundations-5-day.json","programs/foundations-4-day.json","programs/return-to-training-4-day.json","programs/index.json","icons/logo-512.png","icons/apple-touch-icon.png","icons/logo-64.png","icons/icon-192.png","icons/logo-180.png","icons/logo-192.png","icons/icon-maskable-512.png","icons/icon-512.png"];
 const DATA = 'the-s-method-lists';   // food and exercise lists: named by content, kept across releases
 const LISTS = ["library/foods.725e24dd.json","library/foods-common.e96b4bfa.json","library/exercises.6bbb4ea9.json"];
@@ -12,7 +12,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
   await c.addAll(CORE.map(fresh)); // all or nothing: the old version stays in charge if one fails
   // The page must belong to this release. GitHub can hand out the previous one for a few minutes.
-  for (const u of ['./', 'index.html']) if (!(await (await c.match(u)).text()).includes('r28/app.js')) { await caches.delete(CACHE); throw new Error('page not updated yet'); }
+  for (const u of ['./', 'index.html']) if (!(await (await c.match(u)).text()).includes('r29/app.js')) { await caches.delete(CACHE); throw new Error('page not updated yet'); }
   await self.skipWaiting();
   const d = await caches.open(DATA);
   await Promise.allSettled(LISTS.map(async u => (await d.match(u)) || d.add(u)));
@@ -62,5 +62,5 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') return e.respondWith(page(e.request));
   if (LISTS.some(l => u.pathname === ROOT + l)) return e.respondWith(listFile(e.request));
-  e.respondWith(u.pathname.includes('/r28/') ? own(e.request) : data(e.request));
+  e.respondWith(u.pathname.includes('/r29/') ? own(e.request) : data(e.request));
 });
