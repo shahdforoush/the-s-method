@@ -1,0 +1,25 @@
+{
+  "title": "Return to Essentials",
+  "subtitle": "2, 3 or 4 days a week · 8 weeks",
+  "note": "Simple machine workouts, one exercise at a time, for first-timers and anyone coming back after a break.",
+  "options": [
+    {
+      "days": 2,
+      "file": "essentials-2-day.json",
+      "split": "Full body",
+      "note": "Your whole body, twice a week. The easiest start if you are new or your weeks are busy."
+    },
+    {
+      "days": 3,
+      "file": "essentials-3-day.json",
+      "split": "Full body / upper / lower",
+      "note": "One full-body, one upper-body and one lower-body day. A good middle ground with a rest day between workouts."
+    },
+    {
+      "days": 4,
+      "file": "essentials-4-day.json",
+      "split": "Upper / lower",
+      "note": "Two upper-body and two lower-body days. Choose it if you have trained before and recover well."
+    }
+  ]
+}

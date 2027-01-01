@@ -1,5 +1,12 @@
 [
  {
+  "file": "essentials-2-day.json",
+  "choose": "essentials.json",
+  "title": "Return to Essentials",
+  "subtitle": "2, 3 or 4 days a week · 8 weeks",
+  "about": "Simple machine workouts, one exercise at a time, for first-timers and anyone coming back after a break."
+ },
+ {
   "file": "foundations-3-day.json",
   "choose": "foundations.json",
   "title": "Foundations",
