@@ -1,0 +1,30 @@
+{
+ "essentials-2day-v1": {
+  "file": "essentials-2-day.json",
+  "rev": "b39f0b5c10"
+ },
+ "essentials-3day-v1": {
+  "file": "essentials-3-day.json",
+  "rev": "37031131fe"
+ },
+ "essentials-4day-v1": {
+  "file": "essentials-4-day.json",
+  "rev": "14587295c9"
+ },
+ "foundations-3day-v1": {
+  "file": "foundations-3-day.json",
+  "rev": "467e9cd1fd"
+ },
+ "foundations-4day-v1": {
+  "file": "foundations-4-day.json",
+  "rev": "5662e8e977"
+ },
+ "foundations-5day-v1": {
+  "file": "foundations-5-day.json",
+  "rev": "71f112f3ed"
+ },
+ "rtt-general-4day-v1": {
+  "file": "return-to-training-4-day.json",
+  "rev": "e97dc9d6ba"
+ }
+}

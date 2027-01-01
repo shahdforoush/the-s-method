@@ -203,14 +203,14 @@
           "rest": 60,
           "items": [
             {
-              "id": "machine-lateral",
-              "name": "Machine lateral raise",
+              "id": "lateral-raise",
+              "name": "Dumbbell lateral raise",
               "sets": 2,
               "reps": "12–15",
               "kind": "isolation",
               "track": "load",
-              "notes": "Feel it in the sides of your shoulders. Lead with your elbows and stop at shoulder height.",
-              "alt": "or Dumbbell lateral raise"
+              "notes": "Feel it in the sides of your shoulders. Light dumbbells, lead with your elbows and stop at shoulder height.",
+              "alt": "or Machine lateral raise"
             }
           ]
         },
@@ -292,14 +292,14 @@
           "format": "straight",
           "items": [
             {
-              "id": "goblet-squat",
-              "name": "Goblet squat",
+              "id": "lying-leg-curl",
+              "name": "Lying leg curl",
               "sets": 2,
               "reps": "8",
-              "kind": "functional",
+              "kind": "isolation",
               "track": "load",
-              "notes": "Light weight or none. Learn the squat: sit between your hips, chest tall.",
-              "alt": "",
+              "notes": "Light weight. Wake up the back of your thighs: curl slowly and keep your hips pressed into the pad.",
+              "alt": "or Seated leg curl",
               "rpe": "4–5",
               "rest": 45
             }
@@ -329,14 +329,14 @@
           "rest": 75,
           "items": [
             {
-              "id": "seated-leg-curl",
-              "name": "Seated leg curl",
+              "id": "walking-lunge",
+              "name": "Walking lunge",
               "sets": 3,
               "reps": "10–15",
-              "kind": "isolation",
+              "kind": "compound",
               "track": "load",
-              "notes": "Feel it in the back of your thighs. Curl, pause, then take 3 seconds on the way back.",
-              "alt": "or Lying leg curl"
+              "notes": "Feel it in your thighs and glutes. Take long, steady steps, lower under control and push through your front foot. Bodyweight is fine to start.",
+              "alt": "or Step-up"
             }
           ]
         },
@@ -489,14 +489,14 @@
           "rest": 90,
           "items": [
             {
-              "id": "incline-press",
-              "name": "Incline machine press",
+              "id": "incline-db-press",
+              "name": "Incline dumbbell press",
               "sets": 3,
               "reps": "8–12",
               "kind": "compound",
               "track": "load",
               "notes": "Feel it in your upper chest. Press up and slightly in, and keep your shoulders down.",
-              "alt": "or Incline dumbbell press"
+              "alt": "or Incline machine press"
             }
           ]
         },
@@ -506,14 +506,14 @@
           "rest": 90,
           "items": [
             {
-              "id": "machine-row",
-              "name": "Machine row",
+              "id": "cs-row",
+              "name": "Chest-supported row",
               "sets": 3,
               "reps": "10–12",
               "kind": "compound",
               "track": "load",
               "notes": "Feel it in your upper back. Chest on the pad, squeeze your shoulder blades together.",
-              "alt": "or Chest-supported row"
+              "alt": "or Machine row"
             }
           ]
         },
@@ -540,14 +540,14 @@
           "rest": 60,
           "items": [
             {
-              "id": "reverse-pec-deck",
-              "name": "Reverse pec deck",
+              "id": "db-rear-fly",
+              "name": "Chest-supported dumbbell rear fly",
               "sets": 2,
               "reps": "12–15",
               "kind": "isolation",
               "track": "load",
-              "notes": "Feel it in the back of your shoulders. Arms wide, no swinging.",
-              "alt": "or Face pull"
+              "notes": "Feel it in the back of your shoulders. Chest on the bench, light dumbbells, arms wide, no swinging.",
+              "alt": "or Reverse pec deck"
             }
           ]
         },
@@ -717,14 +717,14 @@
           "rest": 45,
           "items": [
             {
-              "id": "dead-bug",
-              "name": "Dead bug",
+              "id": "cable-crunch",
+              "name": "Cable crunch",
               "sets": 3,
-              "reps": "8/side",
-              "kind": "functional",
-              "track": "reps",
-              "notes": "Feel your abs holding your lower back flat on the floor. Move slowly.",
-              "alt": "or Front plank"
+              "reps": "10–15",
+              "kind": "isolation",
+              "track": "load",
+              "notes": "Feel it in your abs. Curl your ribs toward your hips and breathe out.",
+              "alt": "or Machine crunch"
             }
           ]
         },
@@ -734,14 +734,14 @@
           "rest": 60,
           "items": [
             {
-              "id": "lying-leg-curl",
-              "name": "Lying leg curl",
+              "id": "seated-leg-curl",
+              "name": "Seated leg curl",
               "sets": 3,
               "reps": "10–15",
               "kind": "isolation",
               "track": "load",
-              "notes": "Feel it in the back of your thighs. Keep your hips pressed into the pad.",
-              "alt": "or Seated leg curl",
+              "notes": "Feel it in the back of your thighs. Curl, pause, then take 3 seconds on the way back.",
+              "alt": "or Lying leg curl",
               "technique": {
                 "type": "drop",
                 "drops": 1,
@@ -880,5 +880,9 @@
         "Missed a lot of workouts? Repeat weeks 5–8 first."
       ]
     }
-  ]
+  ],
+  "cautions": [],
+  "painKeys": [],
+  "maxes": {},
+  "rev": "14587295c9"
 }
